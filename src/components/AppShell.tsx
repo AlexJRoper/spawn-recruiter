@@ -30,8 +30,17 @@ const WORKSPACE_NAV = [
   { href: "/developers", label: "Developers", icon: Users },
 ];
 
+function normalizePath(rawPathname: string) {
+  // usePathname can include the deployment base path and a trailing slash.
+  const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+  let pathname = rawPathname;
+  if (base && (pathname === base || pathname.startsWith(base + "/"))) pathname = pathname.slice(base.length) || "/";
+  if (pathname.length > 1 && pathname.endsWith("/")) pathname = pathname.slice(0, -1);
+  return pathname;
+}
+
 function NavList({ onNavigate, onReset }: { onNavigate?: () => void; onReset: () => void }) {
-  const pathname = usePathname();
+  const pathname = normalizePath(usePathname());
   const conversations = useSpawn((s) => s.conversations);
   const unread = conversations.reduce((sum, c) => sum + c.unread, 0);
   const role = useSpawn((s) => s.role);
