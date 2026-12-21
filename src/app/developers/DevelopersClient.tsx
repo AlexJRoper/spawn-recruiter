@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, MessageSquare, Search, SlidersHorizontal, Star, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, MessageSquare, Search, SlidersHorizontal, Star, X } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { Avatar, Badge, Button, EmptyState, LinkButton, VerifiedCheck, inputClass, selectClass } from "@/components/ui";
 import { BASE_PATH } from "@/lib/base";
@@ -23,11 +23,13 @@ const SORTS: { key: SortKey; label: string }[] = [
 export default function DevelopersClient() {
   const router = useRouter();
   const developers = useSpawn((s) => s.developers);
+  const savedDevs = useSpawn((s) => s.savedDevs);
   const openDmWithDev = useSpawn((s) => s.openDmWithDev);
 
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<RoleFilter>("All");
   const [availableOnly, setAvailableOnly] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(false);
   const [sort, setSort] = useState<SortKey>("rating");
   const [restored, setRestored] = useState(false);
 
@@ -41,6 +43,7 @@ export default function DevelopersClient() {
     if (q) setQuery(q);
     if (r && (["All", ...DEV_ROLES] as string[]).includes(r)) setRole(r as RoleFilter);
     if (p.get("available") === "1") setAvailableOnly(true);
+    if (p.get("saved") === "1") setSavedOnly(true);
     if (s === "recent" || s === "projects" || s === "rating") setSort(s);
     setRestored(true);
   }, []);
@@ -51,16 +54,18 @@ export default function DevelopersClient() {
     if (query.trim()) p.set("q", query.trim());
     if (role !== "All") p.set("role", role);
     if (availableOnly) p.set("available", "1");
+    if (savedOnly) p.set("saved", "1");
     if (sort !== "rating") p.set("sort", sort);
     const qs = p.toString();
     window.history.replaceState(null, "", qs ? `${BASE_PATH}/developers?${qs}` : `${BASE_PATH}/developers`);
-  }, [restored, query, role, availableOnly, sort]);
+  }, [restored, query, role, availableOnly, savedOnly, sort]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = developers.filter((d) => {
       if (role !== "All" && d.role !== role) return false;
       if (availableOnly && !d.available) return false;
+      if (savedOnly && !savedDevs.includes(d.id)) return false;
       if (!q) return true;
       const haystack = [d.name, d.username, d.role, d.bio, ...d.skills, ...d.portfolio.flatMap((p) => [p.game, ...p.stack])]
         .join(" ")
@@ -72,9 +77,9 @@ export default function DevelopersClient() {
       if (sort === "projects") return b.completedProjects - a.completedProjects;
       return b.rating - a.rating;
     });
-  }, [developers, query, role, availableOnly, sort]);
+  }, [developers, savedDevs, query, role, availableOnly, savedOnly, sort]);
 
-  const filtersActive = query.trim() !== "" || role !== "All" || availableOnly;
+  const filtersActive = query.trim() !== "" || role !== "All" || availableOnly || savedOnly;
   const ratedDevs = developers.filter((d) => d.reviews.length > 0);
   const avgRating = ratedDevs.length
     ? (ratedDevs.reduce((sum, d) => sum + d.rating, 0) / ratedDevs.length).toFixed(1)
@@ -84,6 +89,7 @@ export default function DevelopersClient() {
     setQuery("");
     setRole("All");
     setAvailableOnly(false);
+    setSavedOnly(false);
   }
 
   function messageDev(devId: string) {
@@ -181,6 +187,20 @@ export default function DevelopersClient() {
                 >
                   <span className={cn("h-1.5 w-1.5 rounded-full", availableOnly ? "bg-lime" : "bg-emerald")} aria-hidden="true" />
                   Available only
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSavedOnly((v) => !v)}
+                  aria-pressed={savedOnly}
+                  className={cn(
+                    "inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors sm:w-auto sm:flex-none",
+                    savedOnly
+                      ? "border-ink bg-ink text-inverse"
+                      : "border-strong bg-elevated text-ink-2 hover:border-ink/40 hover:text-ink"
+                  )}
+                >
+                  <Bookmark size={14} aria-hidden="true" className={savedOnly ? "fill-current" : undefined} />
+                  Saved{savedDevs.length > 0 ? ` (${savedDevs.length})` : ""}
                 </button>
                 <div className="relative min-w-0 sm:w-[210px] sm:flex-none">
                   <SlidersHorizontal
