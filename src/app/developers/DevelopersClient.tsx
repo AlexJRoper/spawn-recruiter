@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUpRight, MessageSquare, Search, SlidersHorizontal, Star, X } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { Avatar, Badge, Button, EmptyState, LinkButton, VerifiedCheck, inputClass, selectClass } from "@/components/ui";
+import { BASE_PATH } from "@/lib/base";
 import { useSpawn } from "@/lib/store";
 import { DEV_ROLES, type DevRole } from "@/lib/types";
 import { cn, formatCompact, formatMoney } from "@/lib/utils";
@@ -52,7 +53,7 @@ export default function DevelopersClient() {
     if (availableOnly) p.set("available", "1");
     if (sort !== "rating") p.set("sort", sort);
     const qs = p.toString();
-    window.history.replaceState(null, "", qs ? `/developers?${qs}` : "/developers");
+    window.history.replaceState(null, "", qs ? `${BASE_PATH}/developers?${qs}` : `${BASE_PATH}/developers`);
   }, [restored, query, role, availableOnly, sort]);
 
   const results = useMemo(() => {

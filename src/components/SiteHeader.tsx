@@ -26,7 +26,12 @@ const ROLE_CARDS: { role: Role; icon: React.ReactNode }[] = [
   { role: "admin", icon: <ShieldCheck size={18} aria-hidden="true" /> },
 ];
 
-function isActive(pathname: string, href: string) {
+function isActive(rawPathname: string, href: string) {
+  // usePathname can include the deployment base path and a trailing slash.
+  const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+  let pathname = rawPathname;
+  if (base && (pathname === base || pathname.startsWith(base + "/"))) pathname = pathname.slice(base.length) || "/";
+  if (pathname.length > 1 && pathname.endsWith("/")) pathname = pathname.slice(0, -1);
   return pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
 }
 

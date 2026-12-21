@@ -20,6 +20,7 @@ import {
   selectClass,
   textareaClass,
 } from "@/components/ui";
+import { BASE_PATH } from "@/lib/base";
 import { CONTRACTS } from "@/lib/constants";
 import { formatJobPayHeadline, formatJobPayShort, useSpawn } from "@/lib/store";
 import { DEV_ROLES, type ContractType, type DevRole, type Job } from "@/lib/types";
@@ -114,7 +115,7 @@ export default function JobsClient() {
     if (sort !== "newest") p.set("sort", sort);
     if (detailId) p.set("job", detailId);
     const qs = p.toString();
-    window.history.replaceState(null, "", qs ? `/jobs?${qs}` : "/jobs");
+    window.history.replaceState(null, "", qs ? `${BASE_PATH}/jobs?${qs}` : `${BASE_PATH}/jobs`);
   }, [restored, query, roleFilter, studioFilter, payRange, contract, openOnly, sort, detailId]);
 
   const list = useMemo(() => {

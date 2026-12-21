@@ -16,6 +16,7 @@ import {
   Play,
   Star,
 } from "lucide-react";
+import { BASE_PATH } from "@/lib/base";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { Avatar, Badge, Button, Chip, EmptyState, LinkButton, VerifiedCheck } from "@/components/ui";
 import { useSpawn } from "@/lib/store";
@@ -80,7 +81,7 @@ export default function ProfileClient() {
 
   async function copyProfileLink() {
     if (!dev) return;
-    const url = `${window.location.origin}/developers/${dev.username}`;
+    const url = `${window.location.origin}${BASE_PATH}/developers/${dev.username}`;
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
       await navigator.clipboard.writeText(url);
