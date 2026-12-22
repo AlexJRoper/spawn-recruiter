@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Bookmark, MessageSquare, Search, SlidersHorizontal, Star, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, Link2, MessageSquare, Search, SlidersHorizontal, Star, X } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { Avatar, Badge, Button, EmptyState, LinkButton, VerifiedCheck, inputClass, selectClass } from "@/components/ui";
 import { BASE_PATH } from "@/lib/base";
@@ -24,7 +24,9 @@ export default function DevelopersClient() {
   const router = useRouter();
   const developers = useSpawn((s) => s.developers);
   const savedDevs = useSpawn((s) => s.savedDevs);
+  const toggleSavedDev = useSpawn((s) => s.toggleSavedDev);
   const openDmWithDev = useSpawn((s) => s.openDmWithDev);
+  const toast = useSpawn((s) => s.toast);
 
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<RoleFilter>("All");
@@ -95,6 +97,17 @@ export default function DevelopersClient() {
   function messageDev(devId: string) {
     const convoId = openDmWithDev(devId);
     router.push(`/messages?c=${convoId}`);
+  }
+
+  async function copyProfileLink(username: string, name: string) {
+    const url = `${window.location.origin}${BASE_PATH}/developers/${username}`;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(url);
+      toast("Link copied.", `${name}'s profile link is ready to share.`, "success");
+    } catch {
+      toast("Could not copy", `Copy this link manually: ${url}`, "danger");
+    }
   }
 
   return (
@@ -265,8 +278,12 @@ export default function DevelopersClient() {
           {results.length === 0 ? (
             <div className="mt-4">
               <EmptyState
-                title="No developers match those filters"
-                description="Try a broader search, another role, or turn off Available only."
+                title={savedOnly && savedDevs.length === 0 ? "No saved developers yet" : "No developers match those filters"}
+                description={
+                  savedOnly && savedDevs.length === 0
+                    ? "Bookmark a developer from their card or profile to keep them here."
+                    : "Try a broader search, another role, or turn off Available only or Saved."
+                }
                 action={
                   <Button variant="secondary" onClick={clearFilters}>
                     Clear filters
@@ -278,6 +295,7 @@ export default function DevelopersClient() {
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 xl:gap-6 2xl:mt-6 2xl:grid-cols-4 3xl:grid-cols-6">
               {results.map((d) => {
                 const cover = d.portfolio[0];
+                const saved = savedDevs.includes(d.id);
                 return (
                   <article
                     key={d.id}
@@ -388,6 +406,30 @@ export default function DevelopersClient() {
                           From <span className="font-semibold text-ink">{formatMoney(d.projectRate)} USD</span> / project
                         </p>
                         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => toggleSavedDev(d.id)}
+                            aria-pressed={saved}
+                            aria-label={saved ? `Remove ${d.name} from saved` : `Save ${d.name}`}
+                            title={saved ? "Remove from saved" : "Save developer"}
+                            className={cn(
+                              "inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors",
+                              saved
+                                ? "border-ink bg-ink text-inverse"
+                                : "border-strong bg-elevated text-ink-2 hover:border-ink/40 hover:text-ink"
+                            )}
+                          >
+                            <Bookmark size={14} aria-hidden="true" className={saved ? "fill-current" : undefined} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => copyProfileLink(d.username, d.name)}
+                            aria-label={`Copy link to ${d.name}'s profile`}
+                            title="Copy profile link"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-strong bg-elevated text-ink-2 transition-colors hover:border-ink/40 hover:text-ink"
+                          >
+                            <Link2 size={14} aria-hidden="true" />
+                          </button>
                           <Link
                             href={`/developers/${d.username}`}
                             aria-label={`View ${d.name}'s profile`}
