@@ -1,0 +1,39 @@
+// Root config for Cloudflare Workers Builds (root directory "/").
+// Mirrors worker/wrangler.jsonc; keep the two in sync.
+{
+  "$schema": "./worker/node_modules/wrangler/config-schema.json",
+  "name": "spawn",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-12-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "vars": {
+    "BETTER_AUTH_URL": "https://spawn.aroper.workers.dev",
+    "APP_ORIGINS": "https://alexjroper.github.io,http://localhost:3000"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "spawn-db",
+      "database_id": "7f553854-6d4c-4c97-a11f-b0a5dbdf0b3b",
+      "migrations_dir": "worker/migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "spawn-files"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ChatRoom"]
+    }
+  ]
+}
