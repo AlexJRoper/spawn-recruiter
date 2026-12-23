@@ -6,6 +6,8 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "preview_urls": false,
+  // Workers Builds runs `npx wrangler preview` on branches; it needs this block.
+  "previews": {},
   "observability": { "enabled": true },
   "vars": {
     "BETTER_AUTH_URL": "https://spawn.aroper.workers.dev",
