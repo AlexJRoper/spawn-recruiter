@@ -291,39 +291,41 @@ export default function JobsClient() {
               <span className={cn("h-1.5 w-1.5 rounded-full", openOnly ? "bg-lime" : "bg-emerald")} aria-hidden="true" />
               Open only
             </button>
-            <button
-              type="button"
-              onClick={() => setSavedOnly((v) => !v)}
-              aria-pressed={savedOnly}
-              className={cn(
-                "col-span-full inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors min-[380px]:col-span-2 sm:col-span-1 xl:w-auto",
-                savedOnly
-                  ? "border-ink bg-ink text-inverse"
-                  : "border-strong bg-elevated text-ink-2 hover:border-ink/40 hover:text-ink"
-              )}
-            >
-              <Bookmark size={14} aria-hidden="true" className={savedOnly ? "fill-current" : undefined} />
-              Saved{savedJobs.length > 0 ? ` (${savedJobs.length})` : ""}
-            </button>
           </div>
         </div>
 
-        <div className="-mx-1 mt-3.5 flex items-center gap-2 overflow-x-auto border-t border-subtle px-1 pb-1 pt-3.5 lg:flex-wrap lg:overflow-visible lg:pb-0">
-          {(["All", ...DEV_ROLES] as RoleFilter[]).map((r) => (
-            <button
-              key={r}
-              onClick={() => setRoleFilter(r)}
-              aria-pressed={roleFilter === r}
-              className={cn(
-                "shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
-                roleFilter === r
-                  ? "border-ink bg-ink text-inverse"
-                  : "border-strong bg-elevated text-ink-2 hover:border-ink hover:text-ink"
-              )}
-            >
-              {r}
-            </button>
-          ))}
+        <div className="mt-3.5 flex flex-col gap-3 border-t border-subtle pt-3.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:overflow-visible lg:pb-0">
+            {(["All", ...DEV_ROLES] as RoleFilter[]).map((r) => (
+              <button
+                key={r}
+                onClick={() => setRoleFilter(r)}
+                aria-pressed={roleFilter === r}
+                className={cn(
+                  "shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
+                  roleFilter === r
+                    ? "border-ink bg-ink text-inverse"
+                    : "border-strong bg-elevated text-ink-2 hover:border-ink hover:text-ink"
+                )}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setSavedOnly((v) => !v)}
+            aria-pressed={savedOnly}
+            className={cn(
+              "inline-flex w-fit shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
+              savedOnly
+                ? "border-ink bg-ink text-inverse"
+                : "border-strong bg-elevated text-ink-2 hover:border-ink/40 hover:text-ink"
+            )}
+          >
+            <Bookmark size={14} aria-hidden="true" className={savedOnly ? "fill-current" : undefined} />
+            Saved{savedJobs.length > 0 ? ` (${savedJobs.length})` : ""}
+          </button>
         </div>
       </section>
 
