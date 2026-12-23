@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { CommandPalette } from "./CommandPalette";
 import { Toaster } from "./Toaster";
 import { AuthProvider } from "./auth/AuthProvider";
 import { useSpawn } from "@/lib/store";
@@ -15,6 +16,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       {children}
+      <CommandPalette />
       <Toaster />
     </AuthProvider>
   );

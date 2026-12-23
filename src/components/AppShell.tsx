@@ -5,16 +5,20 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bookmark,
   Briefcase,
   CreditCard,
+  FileText,
   ListChecks,
   Menu,
   MessageSquare,
   PlusCircle,
   RotateCcw,
+  Search,
   Users,
   X,
 } from "lucide-react";
+import { openCommandPalette } from "./CommandPalette";
 import { Logo } from "./Logo";
 import { RoleSwitcher } from "./RoleSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
@@ -27,7 +31,9 @@ import { cn } from "@/lib/utils";
 
 const WORKSPACE_NAV = [
   { href: "/jobs", label: "Jobs", icon: Briefcase },
+  { href: "/applications", label: "Applications", icon: FileText },
   { href: "/shortlists", label: "Shortlists", icon: ListChecks },
+  { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/messages", label: "Messages", icon: MessageSquare },
   { href: "/developers", label: "Developers", icon: Users },
 ];
@@ -45,6 +51,7 @@ function NavList({ onNavigate, onReset }: { onNavigate?: () => void; onReset: ()
   const pathname = normalizePath(usePathname());
   const conversations = useSpawn((s) => s.conversations);
   const unread = conversations.reduce((sum, c) => sum + c.unread, 0);
+  const savedCount = useSpawn((s) => s.savedDevs.length + s.savedJobs.length);
   const role = useSpawn((s) => s.role);
   const { user, loading: authLoading, signOut } = useAuth();
   const accountLabel = user ? displayNameFor(user) : "";
@@ -91,6 +98,12 @@ function NavList({ onNavigate, onReset }: { onNavigate?: () => void; onReset: ()
                     <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-cobalt px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none text-inverse">
                       {unread}
                       <span className="sr-only"> unread</span>
+                    </span>
+                  )}
+                  {item.href === "/saved" && savedCount > 0 && (
+                    <span className="inline-flex min-w-5 items-center justify-center rounded-full border border-strong bg-canvas px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none text-ink-2">
+                      {savedCount}
+                      <span className="sr-only"> saved</span>
                     </span>
                   )}
                 </Link>
@@ -268,6 +281,18 @@ export function AppShell({ children, flush = false }: { children: React.ReactNod
         </div>
 
         <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            aria-label="Quick search (Ctrl+K)"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-strong bg-elevated px-3 text-xs font-medium text-ink-2 transition-colors hover:border-ink/40 hover:text-ink"
+          >
+            <Search size={14} aria-hidden="true" />
+            <span className="hidden md:inline">Search</span>
+            <kbd className="hidden rounded border border-subtle bg-canvas px-1.5 py-0.5 font-mono text-[10px] text-ink-3 lg:inline">
+              Ctrl+K
+            </kbd>
+          </button>
           <div className="hidden sm:block">
             <RoleSwitcher />
           </div>
