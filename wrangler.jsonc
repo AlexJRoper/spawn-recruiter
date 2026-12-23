@@ -1,0 +1,53 @@
+// Root config for Cloudflare Workers Builds (root directory "/").
+// Mirrors worker/wrangler.jsonc; keep the two in sync.
+{
+  "$schema": "./worker/node_modules/wrangler/config-schema.json",
+  "name": "spawn",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-12-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  // Workers Builds runs `npx wrangler preview` on branches; it needs this block.
+  "previews": {
+    "vars": {
+      "BETTER_AUTH_URL": "https://spawn.aroper.workers.dev",
+      "APP_ORIGINS": "https://spawn.aroper.workers.dev,http://localhost:3000"
+    }
+  },
+  "observability": { "enabled": true },
+  "vars": {
+    "BETTER_AUTH_URL": "https://spawn.aroper.workers.dev",
+    "APP_ORIGINS": "https://spawn.aroper.workers.dev,http://localhost:3000"
+  },
+  // Serve the static Next.js build (`out/`) from this Worker.
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page",
+    // API and WebSocket routes always go to the Worker code.
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "spawn-db",
+      "database_id": "7f553854-6d4c-4c97-a11f-b0a5dbdf0b3b",
+      "migrations_dir": "worker/migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "spawn-files"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ChatRoom"]
+    }
+  ]
+}
