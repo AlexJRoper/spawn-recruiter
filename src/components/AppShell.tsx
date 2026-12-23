@@ -19,6 +19,8 @@ import { Logo } from "./Logo";
 import { RoleSwitcher } from "./RoleSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
 import { ConfirmDialog, useDialog } from "./ui";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { displayNameFor } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/constants";
 import { myName, useSpawn } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -44,6 +46,8 @@ function NavList({ onNavigate, onReset }: { onNavigate?: () => void; onReset: ()
   const conversations = useSpawn((s) => s.conversations);
   const unread = conversations.reduce((sum, c) => sum + c.unread, 0);
   const role = useSpawn((s) => s.role);
+  const { user, loading: authLoading, signOut } = useAuth();
+  const accountLabel = user ? displayNameFor(user) : "";
 
   const itemClass = (active: boolean) =>
     cn(
@@ -117,6 +121,53 @@ function NavList({ onNavigate, onReset }: { onNavigate?: () => void; onReset: ()
       </div>
 
       <div className="mt-auto space-y-1.5 pt-4">
+        {!authLoading && (
+          <div className="rounded-[14px] border border-strong bg-elevated p-3">
+            {user ? (
+              <>
+                <p className="truncate text-xs font-semibold text-ink" title={user.email ?? undefined}>
+                  {accountLabel}
+                </p>
+                <p className="mt-0.5 text-[11px] text-ink-3">Signed in</p>
+                <div className="mt-2 flex items-center justify-between gap-1">
+                  <Link
+                    href="/account"
+                    onClick={onNavigate}
+                    className="rounded-full px-2 py-1 text-xs font-semibold text-cobalt transition-colors hover:bg-ink/[0.05]"
+                  >
+                    Account
+                  </Link>
+                  <button
+                    onClick={() => void signOut()}
+                    className="rounded-full px-2 py-1 text-xs font-medium text-ink-2 transition-colors hover:bg-ink/[0.05] hover:text-ink"
+                  >
+                    Sign out
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-xs font-semibold text-ink">Account</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <Link
+                    href="/account/sign-in"
+                    onClick={onNavigate}
+                    className="rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-inverse transition-colors hover:bg-ink-hover"
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    href="/account/sign-up"
+                    onClick={onNavigate}
+                    className="rounded-full px-2.5 py-1 text-xs font-semibold text-ink-2 transition-colors hover:bg-ink/[0.05] hover:text-ink"
+                  >
+                    Create account
+                  </Link>
+                </div>
+              </>
+            )}
+          </div>
+        )}
         <Link
           href="/pricing"
           onClick={onNavigate}

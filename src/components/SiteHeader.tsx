@@ -3,27 +3,20 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { ArrowRight, ArrowUpRight, Briefcase, Code2, Menu, ShieldCheck, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ArrowRight, ArrowUpRight, Menu, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
-import { LinkButton, Modal, useDialog } from "./ui";
-import { ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/lib/constants";
-import { useSpawn } from "@/lib/store";
+import { LinkButton, useDialog } from "./ui";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { displayNameFor } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import type { Role } from "@/lib/types";
 
 const LINKS = [
   { href: "/developers", label: "Developers" },
   { href: "/jobs", label: "Jobs" },
   { href: "/shortlists", label: "Shortlists" },
   { href: "/pricing", label: "Pricing" },
-];
-
-const ROLE_CARDS: { role: Role; icon: React.ReactNode }[] = [
-  { role: "studio", icon: <Briefcase size={18} aria-hidden="true" /> },
-  { role: "developer", icon: <Code2 size={18} aria-hidden="true" /> },
-  { role: "admin", icon: <ShieldCheck size={18} aria-hidden="true" /> },
 ];
 
 function isActive(rawPathname: string, href: string) {
@@ -38,11 +31,15 @@ function isActive(rawPathname: string, href: string) {
 function MobileMenu({
   open,
   onClose,
-  onSignIn,
+  signedIn,
+  accountLabel,
+  onSignOut,
 }: {
   open: boolean;
   onClose: () => void;
-  onSignIn: () => void;
+  signedIn: boolean;
+  accountLabel: string;
+  onSignOut: () => void | Promise<void>;
 }) {
   const pathname = usePathname();
   const panelRef = useDialog(open, onClose);
@@ -96,15 +93,43 @@ function MobileMenu({
               <ArrowRight size={15} aria-hidden="true" />
             </LinkButton>
             <ThemeToggle showLabel />
-            <button
-              onClick={() => {
-                onClose();
-                onSignIn();
-              }}
-              className="w-full rounded-full border border-strong bg-elevated px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink/40"
-            >
-              Sign in to the workspace
-            </button>
+            {signedIn ? (
+              <>
+                <Link
+                  href="/account"
+                  onClick={onClose}
+                  className="w-full rounded-full border border-strong bg-elevated px-4 py-2.5 text-center text-sm font-semibold text-ink transition-colors hover:border-ink/40"
+                >
+                  Account · {accountLabel}
+                </Link>
+                <button
+                  onClick={() => {
+                    onClose();
+                    void onSignOut();
+                  }}
+                  className="w-full rounded-full border border-strong bg-elevated px-4 py-2.5 text-sm font-semibold text-ink-2 transition-colors hover:border-ink/40 hover:text-ink"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/account/sign-in"
+                  onClick={onClose}
+                  className="w-full rounded-full border border-strong bg-elevated px-4 py-2.5 text-center text-sm font-semibold text-ink transition-colors hover:border-ink/40"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/account/sign-up"
+                  onClick={onClose}
+                  className="w-full rounded-full px-4 py-2 text-center text-sm font-semibold text-ink-2 transition-colors hover:bg-surface hover:text-ink"
+                >
+                  Create account
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -115,19 +140,17 @@ function MobileMenu({
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const router = useRouter();
-  const setRole = useSpawn((s) => s.setRole);
-  const [signInOpen, setSignInOpen] = useState(false);
+  const { user, loading, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const signedIn = !!user;
+  const label = user ? displayNameFor(user) : "";
 
   function toggleMobile() {
     setMobileOpen((v) => !v);
   }
 
-  function enterAs(role: Role) {
-    setRole(role);
-    setSignInOpen(false);
-    router.push(role === "developer" ? "/developers" : "/shortlists");
+  async function handleSignOut() {
+    await signOut();
   }
 
   return (
@@ -186,12 +209,30 @@ export function SiteHeader() {
             <div className="hidden sm:block">
               <ThemeToggle />
             </div>
-            <button
-              className="hidden rounded-full px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface sm:inline-flex"
-              onClick={() => setSignInOpen(true)}
-            >
-              Sign in
-            </button>
+            {!loading && signedIn ? (
+              <>
+                <Link
+                  href="/account"
+                  className="hidden max-w-[150px] truncate rounded-full px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface sm:inline-block"
+                  title={user?.email ?? undefined}
+                >
+                  {label}
+                </Link>
+                <button
+                  className="hidden rounded-full px-3.5 py-2 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface hover:text-ink sm:inline-flex"
+                  onClick={() => void handleSignOut()}
+                >
+                  Sign out
+                </button>
+              </>
+            ) : !loading ? (
+              <Link
+                href="/account/sign-in"
+                className="hidden rounded-full px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface sm:inline-flex"
+              >
+                Sign in
+              </Link>
+            ) : null}
             <LinkButton href="/jobs/new" variant="primary" size="md" className="px-4 text-[13px]">
               Post a job
             </LinkButton>
@@ -199,34 +240,13 @@ export function SiteHeader() {
         </div>
       </header>
 
-      <MobileMenu open={mobileOpen} onClose={() => setMobileOpen(false)} onSignIn={() => setSignInOpen(true)} />
-
-      <Modal
-        open={signInOpen}
-        onClose={() => setSignInOpen(false)}
-        title="Enter the workspace"
-        description="This demo has no passwords. Pick the role you want to try."
-      >
-        <div className="flex flex-col gap-2.5">
-          {ROLE_CARDS.map((r) => (
-            <button
-              key={r.role}
-              onClick={() => enterAs(r.role)}
-              className="group flex w-full items-center gap-3.5 rounded-[16px] border border-subtle bg-surface px-4 py-3.5 text-left transition-all hover:border-ink/25 hover:bg-elevated"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-subtle bg-canvas text-ink-2 transition-colors group-hover:border-cobalt/30 group-hover:text-cobalt">
-                {r.icon}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-semibold text-ink">{ROLE_LABELS[r.role]}</span>
-                <span className="mt-0.5 block text-xs leading-snug text-ink-2">{ROLE_DESCRIPTIONS[r.role]}</span>
-              </span>
-              <ArrowRight size={16} className="shrink-0 text-ink-3 transition-transform group-hover:translate-x-0.5 group-hover:text-cobalt" aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-        <p className="mt-4 text-xs text-ink-3">Switch roles at any time from the top bar inside the workspace.</p>
-      </Modal>
+      <MobileMenu
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        signedIn={signedIn}
+        accountLabel={label}
+        onSignOut={handleSignOut}
+      />
     </>
   );
 }

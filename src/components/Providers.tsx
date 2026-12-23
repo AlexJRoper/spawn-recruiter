@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Toaster } from "./Toaster";
+import { AuthProvider } from "./auth/AuthProvider";
 import { useSpawn } from "@/lib/store";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -12,9 +13,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <>
+    <AuthProvider>
       {children}
       <Toaster />
-    </>
+    </AuthProvider>
   );
 }

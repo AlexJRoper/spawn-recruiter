@@ -6,24 +6,39 @@ import { LinkButton } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Privacy",
-  description: "How the Spawn demo handles data: everything stays in your browser.",
+  description: "How Spawn handles account data, browser storage and demo workspace data.",
 };
 
 const SECTIONS = [
   {
     n: "01",
-    title: "Your workspace stays in your browser.",
-    body: "Spawn is a working demo. The workspace data you create here, such as posted jobs, messages, offers, shortlist edits and applications, is stored in your own browser using local storage. It is not sent to a server.",
+    title: "Your account data lives on our server.",
+    body: "When you create an account, Spawn stores your email address, display name, account type, role, sign-up time and security settings. Accounts, sessions and the database are provided by Supabase, our hosted service. We never show your email to other users.",
   },
   {
     n: "02",
-    title: "Checkout is a demo.",
-    body: "Demo checkout collects a work email and a test card number only to show the flow. Nothing is charged, and no payment details leave the page. Clear your browser storage or use Reset demo data to remove your workspace edits.",
+    title: "How sign-in is protected.",
+    body: "Your password is handled and hashed by Supabase. We never see or store your plain password. You can turn on two-step verification with an authenticator app. Your 2FA secret stays inside Supabase. Recovery codes are stored only as one-way hashes in a private table that the browser cannot read.",
   },
   {
     n: "03",
-    title: "Profiles are sample data.",
-    body: "The seeded developers, studios and reviews are sample data for the demo. They do not describe real people or real contracts.",
+    title: "What stays in your browser.",
+    body: "Until the workspace moves to the server, demo jobs, shortlists, messages, offers and demo edits stay in local storage on your device. They are not sent to us. Your sign-in session and your theme choice also use local storage. Reset demo data removes demo edits only; it does not delete your account.",
+  },
+  {
+    n: "04",
+    title: "Who can see what.",
+    body: "Signed-in users can see profiles, display names, account types and roles. Your email is never shown to other users. Private security data such as recovery codes and password details cannot be read by any other user. When workspace data moves to the server, direct messages and hiring rooms will be limited to their members.",
+  },
+  {
+    n: "05",
+    title: "Service providers.",
+    body: "We use Supabase for accounts, the database and server functions. We use Cloudflare Turnstile to block bots. Sign-in and verification emails come from the Supabase mail service now, and may use Resend after we set up our own domain. These providers process data on our behalf.",
+  },
+  {
+    n: "06",
+    title: "Age, changes and your choices.",
+    body: "You must be 13 or older to create an account. Do not sign up if you are under 13. You can sign out at any time. You can ask the project team to delete your account; account deletion is not built into the app yet. We may update this policy and will change the date below. For privacy questions, contact the project team through the repository.",
   },
 ];
 
@@ -37,13 +52,14 @@ export default function PrivacyPage() {
           <div className="relative shell pb-12 pt-12 sm:pb-14 sm:pt-16 lg:pb-16 lg:pt-20 2xl:pb-20 2xl:pt-24">
             <p className="label flex items-center gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-cobalt" aria-hidden="true" />
-              Privacy · Demo policy
+              Privacy · Real accounts
             </p>
             <h1 className="font-display mt-5 max-w-3xl text-[44px] leading-[0.96] text-ink sm:text-[60px] lg:text-[66px] 2xl:max-w-4xl 2xl:text-[84px]">
-              What this demo <span className="text-cobalt">stores.</span>
+              What Spawn <span className="text-cobalt">stores.</span>
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink-2 sm:text-[17px] 2xl:text-lg">
-              In short: this demo keeps your work in your browser, takes no real payments and uses sample profiles.
+              In short: accounts are real and stored with Supabase. Demo workspace edits stay in your browser. We never show
+              your email to other users.
             </p>
           </div>
         </section>
@@ -70,7 +86,7 @@ export default function PrivacyPage() {
             <div className="focus-on-dark rounded-[22px] border border-feature-border bg-feature p-6 text-ondark 2xl:p-8">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-lime">The short version</p>
               <ul className="mt-5 space-y-3.5 text-sm leading-snug text-ondark">
-                {["No account and no server storage.", "Test card only. Nothing is charged.", "Reset demo data clears workspace edits."].map(
+                {["Your email is never shown to other users.", "Demo workspace stays in your browser.", "You must be 13 or older."].map(
                   (line) => (
                     <li key={line} className="flex gap-3">
                       <Check size={15} strokeWidth={2.4} className="mt-0.5 shrink-0 text-lime" aria-hidden="true" />
@@ -87,12 +103,12 @@ export default function PrivacyPage() {
                   href="/terms"
                   className="group rounded-full text-sm font-semibold text-cobalt underline decoration-cobalt/30 underline-offset-4 hover:text-cobalt-deep hover:decoration-cobalt"
                 >
-                  Terms of the demo
+                  Terms of use
                   <ArrowUpRight size={14} className="ml-1 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
                 </Link>
               </div>
-              <LinkButton href="/jobs/new" variant="secondary" className="mt-4 w-full">
-                Start a job brief
+              <LinkButton href="/account/sign-up" variant="secondary" className="mt-4 w-full">
+                Create an account
               </LinkButton>
             </div>
           </aside>
