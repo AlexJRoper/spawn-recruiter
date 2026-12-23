@@ -56,6 +56,7 @@ interface SpawnState {
   shortlists: Shortlist[];
   conversations: Conversation[];
   savedDevs: string[];
+  savedJobs: string[];
   applications: Application[];
   orders: PricingOrder[];
   hired: string[];
@@ -71,6 +72,7 @@ interface SpawnState {
   applyToJob: (jobId: string, note: string, devId?: string) => Application | null;
   inviteToJob: (jobId: string, devId: string, note?: string) => string;
   toggleSavedDev: (devId: string) => boolean;
+  toggleSavedJob: (jobId: string) => boolean;
   closeJob: (jobId: string) => void;
   reopenJob: (jobId: string) => void;
 
@@ -115,6 +117,7 @@ function initialCore() {
     shortlists: seedShortlists(),
     conversations: seedConversations(),
     savedDevs: [] as string[],
+    savedJobs: [] as string[],
     applications: seedApplications(),
     orders: [] as PricingOrder[],
     hired: [] as string[],
@@ -337,6 +340,14 @@ export const useSpawn = create<SpawnState>()(
         return !saved;
       },
 
+      toggleSavedJob: (jobId) => {
+        const saved = get().savedJobs.includes(jobId);
+        set((s) => ({ savedJobs: saved ? s.savedJobs.filter((j) => j !== jobId) : [...s.savedJobs, jobId] }));
+        const job = get().jobs.find((j) => j.id === jobId);
+        get().toast(saved ? "Removed from saved" : "Job saved", saved ? `${job?.title ?? "Job"} was removed from your saved jobs.` : `${job?.title ?? "Job"} was added to your saved jobs.`, saved ? "info" : "success");
+        return !saved;
+      },
+
       closeJob: (jobId) => {
         set((s) => ({ jobs: s.jobs.map((j) => (j.id === jobId ? { ...j, status: "closed" } : j)) }));
         get().toast("Job closed", "It stops accepting applications. You can reopen it from the job page.", "info");
@@ -555,7 +566,11 @@ export const useSpawn = create<SpawnState>()(
       merge: (persistedState, currentState) => {
         const saved = (persistedState ?? {}) as Partial<SpawnState>;
         const merged = { ...currentState, ...saved };
-        return { ...merged, conversations: stripTransientCovers(merged.conversations ?? currentState.conversations) };
+        return {
+          ...merged,
+          savedJobs: Array.isArray(merged.savedJobs) ? merged.savedJobs : [],
+          conversations: stripTransientCovers(merged.conversations ?? currentState.conversations),
+        };
       },
       partialize: (s) => ({
         role: s.role,
@@ -565,6 +580,7 @@ export const useSpawn = create<SpawnState>()(
         shortlists: s.shortlists,
         conversations: stripTransientCovers(s.conversations),
         savedDevs: s.savedDevs,
+        savedJobs: s.savedJobs,
         applications: s.applications,
         orders: s.orders,
         hired: s.hired,
