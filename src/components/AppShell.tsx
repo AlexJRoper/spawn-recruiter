@@ -9,6 +9,8 @@ import {
   Briefcase,
   CreditCard,
   FileText,
+  Handshake,
+  LayoutDashboard,
   ListChecks,
   Menu,
   MessageSquare,
@@ -30,9 +32,11 @@ import { myName, useSpawn } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 const WORKSPACE_NAV = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/jobs", label: "Jobs", icon: Briefcase },
   { href: "/applications", label: "Applications", icon: FileText },
   { href: "/shortlists", label: "Shortlists", icon: ListChecks },
+  { href: "/offers", label: "Offers", icon: Handshake },
   { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/messages", label: "Messages", icon: MessageSquare },
   { href: "/developers", label: "Developers", icon: Users },

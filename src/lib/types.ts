@@ -141,6 +141,9 @@ export interface Message {
   codeLang?: string;
   attachment?: { name: string; meta: string; kind: "image" | "file"; cover: string };
   offer?: Offer;
+  reactions?: Record<string, string[]>;
+  pinned?: boolean;
+  replyTo?: { id: string; authorName: string; body: string };
 }
 
 export interface Conversation {
