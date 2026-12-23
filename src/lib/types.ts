@@ -161,12 +161,15 @@ export interface Toast {
   tone: "success" | "info" | "warning" | "danger";
 }
 
+export type ApplicationStatus = "submitted" | "reviewing" | "shortlisted" | "declined";
+
 export interface Application {
   id: string;
   jobId: string;
   devId: string;
   ts: number;
   note: string;
+  status?: ApplicationStatus;
 }
 
 export interface PricingOrder {

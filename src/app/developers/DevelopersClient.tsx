@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Bookmark, Link2, MessageSquare, Search, SlidersHorizontal, Star, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, GitCompareArrows, Link2, MessageSquare, Search, SlidersHorizontal, Star, X } from "lucide-react";
+import { CompareDevelopersModal } from "@/components/CompareDevelopersModal";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { Avatar, Badge, Button, EmptyState, LinkButton, VerifiedCheck, inputClass, selectClass } from "@/components/ui";
 import { BASE_PATH } from "@/lib/base";
@@ -33,6 +34,8 @@ export default function DevelopersClient() {
   const [availableOnly, setAvailableOnly] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
   const [sort, setSort] = useState<SortKey>("rating");
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [restored, setRestored] = useState(false);
 
   // Restore filters from the URL on first load, then keep the URL in sync so
@@ -109,6 +112,22 @@ export default function DevelopersClient() {
       toast("Could not copy", `Copy this link manually: ${url}`, "danger");
     }
   }
+
+  function toggleCompare(devId: string) {
+    setCompareIds((prev) => {
+      if (prev.includes(devId)) return prev.filter((id) => id !== devId);
+      if (prev.length >= 3) {
+        toast("Limit reached", "You can compare up to 3 developers at a time.", "warning");
+        return prev;
+      }
+      return [...prev, devId];
+    });
+  }
+
+  const comparedDevelopers = useMemo(
+    () => compareIds.map((id) => developers.find((d) => d.id === id)).filter((d): d is NonNullable<typeof d> => Boolean(d)),
+    [compareIds, developers]
+  );
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -408,6 +427,21 @@ export default function DevelopersClient() {
                         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                           <button
                             type="button"
+                            onClick={() => toggleCompare(d.id)}
+                            aria-pressed={compareIds.includes(d.id)}
+                            aria-label={compareIds.includes(d.id) ? `Remove ${d.name} from comparison` : `Compare ${d.name}`}
+                            title={compareIds.includes(d.id) ? "Remove from comparison" : "Add to comparison"}
+                            className={cn(
+                              "inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors",
+                              compareIds.includes(d.id)
+                                ? "border-cobalt bg-cobalt text-inverse"
+                                : "border-strong bg-elevated text-ink-2 hover:border-ink/40 hover:text-ink"
+                            )}
+                          >
+                            <GitCompareArrows size={14} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => toggleSavedDev(d.id)}
                             aria-pressed={saved}
                             aria-label={saved ? `Remove ${d.name} from saved` : `Save ${d.name}`}
@@ -461,6 +495,37 @@ export default function DevelopersClient() {
           )}
         </div>
       </main>
+
+      {comparedDevelopers.length > 0 && (
+        <div className="fixed bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-full border border-strong bg-elevated px-4 py-2.5 shadow-2xl">
+          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
+            <GitCompareArrows size={15} className="text-cobalt" aria-hidden="true" />
+            {comparedDevelopers.length} selected
+          </span>
+          <Button variant="primary" size="sm" onClick={() => setCompareOpen(true)}>
+            Compare ({comparedDevelopers.length}/3)
+          </Button>
+          <button
+            type="button"
+            onClick={() => setCompareIds([])}
+            aria-label="Clear comparison"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-ink/[0.06] hover:text-ink"
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      <CompareDevelopersModal
+        open={compareOpen}
+        developers={comparedDevelopers}
+        onClose={() => setCompareOpen(false)}
+        onRemove={(devId) => setCompareIds((prev) => prev.filter((id) => id !== devId))}
+        onMessage={(devId) => {
+          setCompareOpen(false);
+          messageDev(devId);
+        }}
+      />
 
       <SiteFooter />
     </div>

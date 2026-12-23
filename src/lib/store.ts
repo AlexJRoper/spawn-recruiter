@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
 import type {
   Application,
+  ApplicationStatus,
   AuthorKind,
   ContractType,
   Conversation,
@@ -70,6 +71,7 @@ interface SpawnState {
 
   postJob: (input: NewJobInput) => ShortlistResult | null;
   applyToJob: (jobId: string, note: string, devId?: string) => Application | null;
+  setApplicationStatus: (applicationId: string, status: ApplicationStatus) => void;
   inviteToJob: (jobId: string, devId: string, note?: string) => string;
   toggleSavedDev: (devId: string) => boolean;
   toggleSavedJob: (jobId: string) => boolean;
@@ -298,6 +300,19 @@ export const useSpawn = create<SpawnState>()(
         }));
         get().toast("Application sent", `Your application for ${job.title} is in. A card was posted in #job-alerts.`, "success");
         return application;
+      },
+
+      setApplicationStatus: (applicationId, status) => {
+        set((s) => ({
+          applications: s.applications.map((a) => (a.id === applicationId ? { ...a, status } : a)),
+        }));
+        const labels: Record<ApplicationStatus, string> = {
+          submitted: "Submitted",
+          reviewing: "In review",
+          shortlisted: "Shortlisted",
+          declined: "Declined",
+        };
+        get().toast("Status updated", `Application marked as ${labels[status]}.`, status === "shortlisted" ? "success" : "info");
       },
 
       inviteToJob: (jobId, devId, note) => {
