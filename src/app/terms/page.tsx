@@ -5,14 +5,14 @@ import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 
 export const metadata: Metadata = {
   title: "Terms",
-  description: "Terms for the Spawn demo: sample data, demo checkout and no real contracts.",
+  description: "Terms for using Spawn: real accounts, demo hiring features, age rules and acceptable use.",
 };
 
 const SECTIONS = [
   {
     n: "01",
-    title: "This is a product demo.",
-    body: "This site is a product demo. Job postings, shortlists, offers, messages and checkout orders are simulated, and no real contract, payment or hire is created through Spawn.",
+    title: "Real accounts, demo hiring features.",
+    body: "Accounts, email verification and two-step verification are real. Job posts, shortlists, messages, offers and checkout still run as a local demo in your browser. They do not create a real contract, hire, endorsement or payment. We will update these terms as more parts become real.",
   },
   {
     n: "02",
@@ -21,8 +21,23 @@ const SECTIONS = [
   },
   {
     n: "03",
+    title: "Your account.",
+    body: "You must be 13 or older to use Spawn. Give accurate sign-up details. Keep your password and authenticator app safe. Do not share your account or let others use it. You are responsible for actions under your account. Tell the project team if you think your account is not safe.",
+  },
+  {
+    n: "04",
     title: "Sample content.",
-    body: "Seeded profiles, studios, reviews and attachments are sample content. Do not rely on them as real endorsements or verified business claims.",
+    body: "Seeded developer profiles, studios, reviews, game stats and cover art are sample content for the demo. They do not describe real people or real studios. Do not rely on them as real claims.",
+  },
+  {
+    n: "05",
+    title: "Acceptable use.",
+    body: "Do not break the law. Do not attack, overload or test the service without permission from the project owner. Do not create spam accounts or try to reach another user's account. Do not upload malware or steal data. We may suspend or remove accounts that break these rules or make the service unsafe.",
+  },
+  {
+    n: "06",
+    title: "Our promise and limits.",
+    body: "We work to keep the service running and safe, but we do not promise it will always be available or free of errors. The service is provided as it is. We may change or stop parts of it and may update these terms. If you keep using Spawn after a change, the new terms apply.",
   },
 ];
 
@@ -36,13 +51,13 @@ export default function TermsPage() {
           <div className="relative shell pb-12 pt-12 sm:pb-14 sm:pt-16 lg:pb-16 lg:pt-20 2xl:pb-20 2xl:pt-24">
             <p className="label flex items-center gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-cobalt" aria-hidden="true" />
-              Terms · Demo policy
+              Terms · Real accounts
             </p>
             <h1 className="font-display mt-5 max-w-3xl text-[44px] leading-[0.96] text-ink sm:text-[60px] lg:text-[66px] 2xl:max-w-4xl 2xl:text-[84px]">
-              The demo, in <span className="text-cobalt">plain terms.</span>
+              The rules, in <span className="text-cobalt">plain terms.</span>
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-relaxed text-ink-2 sm:text-[17px] 2xl:text-lg">
-              Spawn is a working product demo. Everything here shows the flow; no real hire, contract or payment is
+              Spawn has real accounts now. The hiring workspace is still a demo. No real hire, contract or payment is
               created.
             </p>
           </div>
@@ -70,7 +85,7 @@ export default function TermsPage() {
             <div className="focus-on-dark rounded-[22px] border border-feature-border bg-feature p-6 text-ondark 2xl:p-8">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-lime">The short version</p>
               <ul className="mt-5 space-y-3.5 text-sm leading-snug text-ondark">
-                {["Jobs, offers and hires are simulated.", "Checkout takes no real payment.", "Seeded profiles are sample content."].map(
+                {["Accounts and sign-in are real.", "Hiring features are still a demo.", "You must be 13 or older."].map(
                   (line) => (
                     <li key={line} className="flex gap-3">
                       <Check size={15} strokeWidth={2.4} className="mt-0.5 shrink-0 text-lime" aria-hidden="true" />
@@ -87,7 +102,7 @@ export default function TermsPage() {
                   href="/privacy"
                   className="group rounded-full text-sm font-semibold text-cobalt underline decoration-cobalt/30 underline-offset-4 hover:text-cobalt-deep hover:decoration-cobalt"
                 >
-                  How the demo handles data
+                  How Spawn handles your data
                   <ArrowUpRight size={14} className="ml-1 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
                 </Link>
                 <Link
