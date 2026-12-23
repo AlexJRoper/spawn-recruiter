@@ -1,6 +1,6 @@
 # Spawn Cloudflare Worker
 
-Backend for Spawn on Cloudflare. It is a separate Worker from the Next.js static site.
+Backend and static site host for Spawn on Cloudflare. The Worker serves the Next.js build (`out/`) at the site root and handles the API under `/api/*`.
 
 | Resource | Name | Notes |
 |---|---|---|
@@ -10,11 +10,11 @@ Backend for Spawn on Cloudflare. It is a separate Worker from the Next.js static
 | Durable Object | `ChatRoom` | one object per chat room |
 | Auth | Better Auth 1.7 | email + password, email check, two-factor |
 
-The Worker only talks to the origins in `APP_ORIGINS` (currently `https://alexjroper.github.io` and `http://localhost:3000`) and sends `Access-Control-Allow-Credentials: true`.
+The Worker only talks to the origins in `APP_ORIGINS` (currently `https://spawn.aroper.workers.dev` and `http://localhost:3000`) and sends `Access-Control-Allow-Credentials: true`.
 
 ## Endpoints
 
-- `GET /` - service info.
+- `GET /` - the Spawn website (static files from `out/`).
 - `GET /api/health` - checks D1 and R2.
 - `/api/auth/*` - Better Auth (sign up, sign in, verify email, reset password, two-factor).
 - `GET /api/me` - the signed-in user and session.
@@ -43,7 +43,7 @@ npx wrangler d1 migrations apply spawn-db --remote
 npx wrangler deploy
 ```
 
-The deploy uses the OAuth login stored by `wrangler login`. For GitHub Actions, make an API token with Workers Scripts Edit, D1 Edit and R2 Edit, store it as `CLOUDFLARE_API_TOKEN`, and add `CLOUDFLARE_ACCOUNT_ID=fc6154896114f26ed2c0f7ce1d76f330`.
+The deploy uploads the static site from `out/`, so run `npm run build` at the repo root first. The deploy uses the OAuth login stored by `wrangler login`. For GitHub Actions, make an API token with Workers Scripts Edit, D1 Edit and R2 Edit, store it as `CLOUDFLARE_API_TOKEN`, and add `CLOUDFLARE_ACCOUNT_ID=fc6154896114f26ed2c0f7ce1d76f330`.
 
 ## Secrets
 

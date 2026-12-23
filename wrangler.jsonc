@@ -12,13 +12,20 @@
   "previews": {
     "vars": {
       "BETTER_AUTH_URL": "https://spawn.aroper.workers.dev",
-      "APP_ORIGINS": "https://alexjroper.github.io,http://localhost:3000"
+      "APP_ORIGINS": "https://spawn.aroper.workers.dev,http://localhost:3000"
     }
   },
   "observability": { "enabled": true },
   "vars": {
     "BETTER_AUTH_URL": "https://spawn.aroper.workers.dev",
-    "APP_ORIGINS": "https://alexjroper.github.io,http://localhost:3000"
+    "APP_ORIGINS": "https://spawn.aroper.workers.dev,http://localhost:3000"
+  },
+  // Serve the static Next.js build (`out/`) from this Worker.
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page",
+    // API and WebSocket routes always go to the Worker code.
+    "run_worker_first": ["/api/*"]
   },
   "d1_databases": [
     {

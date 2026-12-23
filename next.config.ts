@@ -1,10 +1,9 @@
 import type { NextConfig } from "next";
 import path from "path";
 
-// Project page on GitHub Pages is served from https://<user>.github.io/spawn-recruiter.
-// The base path applies only to production builds so local dev stays at http://localhost:3000.
-const isProd = process.env.NODE_ENV === "production";
-const basePath = isProd ? "/spawn-recruiter" : "";
+// The site is served from the Worker origin (https://spawn.aroper.workers.dev) at the root,
+// so no base path is needed. NEXT_PUBLIC_BASE_PATH stays defined for asset helpers.
+const basePath = "";
 
 const nextConfig: NextConfig = {
   output: "export",
