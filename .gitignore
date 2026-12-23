@@ -50,3 +50,6 @@ next-env.d.ts
 /.dev.vars
 .dev.vars
 .env*
+
+# wrangler local state
+/.wrangler
