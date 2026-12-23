@@ -38,13 +38,13 @@ export function CompareDevelopersModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={`Compare developers (${developers.length}/3)`} size="lg">
+    <Modal open={open} onClose={onClose} title={`Compare developers (${developers.length}/3)`} size="xl">
       <p className="mb-4 text-sm text-ink-2">
         Side-by-side breakdown of rates, shipped game stats, availability, and overlapping skills.
       </p>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[600px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[680px] border-collapse text-left text-sm lg:min-w-0 lg:table-fixed">
           <thead>
             <tr className="border-b border-strong">
               <th className="w-[150px] py-3 pr-4 text-xs font-semibold uppercase tracking-[0.08em] text-ink-3">

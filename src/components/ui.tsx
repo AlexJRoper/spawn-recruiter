@@ -364,13 +364,13 @@ export function Modal({
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
 }) {
   const panelRef = useDialog(open, onClose);
   const titleId = useId();
   const descId = useId();
   if (!open || typeof document === "undefined") return null;
-  const widths = { sm: "max-w-md", md: "max-w-lg", lg: "max-w-2xl" };
+  const widths = { sm: "max-w-md", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-5xl" };
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" data-dialog-portal>
       <div className="fade-in absolute inset-0 bg-scrim backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
