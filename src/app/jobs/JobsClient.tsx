@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Briefcase, Building2, Search, Send, X } from "lucide-react";
+import { Bookmark, Briefcase, Building2, Search, Send, X } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/AppShell";
 import {
   Avatar,
@@ -52,6 +52,8 @@ export default function JobsClient() {
   const applications = useSpawn((s) => s.applications);
   const shortlists = useSpawn((s) => s.shortlists);
   const role = useSpawn((s) => s.role);
+  const savedJobs = useSpawn((s) => s.savedJobs);
+  const toggleSavedJob = useSpawn((s) => s.toggleSavedJob);
   const applyToJob = useSpawn((s) => s.applyToJob);
   const closeJob = useSpawn((s) => s.closeJob);
   const reopenJob = useSpawn((s) => s.reopenJob);
@@ -63,6 +65,7 @@ export default function JobsClient() {
   const [payRange, setPayRange] = useState<PayRange>("All");
   const [contract, setContract] = useState<"All" | ContractType>("All");
   const [openOnly, setOpenOnly] = useState(true);
+  const [savedOnly, setSavedOnly] = useState(false);
   const [sort, setSort] = useState<"newest" | "pay">("newest");
 
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -91,6 +94,7 @@ export default function JobsClient() {
       if (c && (CONTRACT_FILTERS as string[]).includes(c)) setContract(c as "All" | ContractType);
       const o = p.get("open");
       if (o === "0") setOpenOnly(false);
+      if (p.get("saved") === "1") setSavedOnly(true);
       const s = p.get("sort");
       if (s === "pay") setSort("pay");
       setRestored(true);
@@ -112,11 +116,12 @@ export default function JobsClient() {
     if (payRange !== "All") p.set("pay", payRange);
     if (contract !== "All") p.set("contract", contract);
     if (!openOnly) p.set("open", "0");
+    if (savedOnly) p.set("saved", "1");
     if (sort !== "newest") p.set("sort", sort);
     if (detailId) p.set("job", detailId);
     const qs = p.toString();
     window.history.replaceState(null, "", qs ? `${BASE_PATH}/jobs?${qs}` : `${BASE_PATH}/jobs`);
-  }, [restored, query, roleFilter, studioFilter, payRange, contract, openOnly, sort, detailId]);
+  }, [restored, query, roleFilter, studioFilter, payRange, contract, openOnly, savedOnly, sort, detailId]);
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -133,6 +138,7 @@ export default function JobsClient() {
       }
       if (contract !== "All" && j.contractType !== contract) return false;
       if (openOnly && j.status !== "open") return false;
+      if (savedOnly && !savedJobs.includes(j.id)) return false;
       if (!q) return true;
       const hay = [j.title, j.description, j.role, studio?.name ?? "", ...j.skills].join(" ").toLowerCase();
       return q.split(/\s+/).every((t) => hay.includes(t));
@@ -145,7 +151,7 @@ export default function JobsClient() {
       }
       return b.postedAt - a.postedAt;
     });
-  }, [jobs, studios, query, roleFilter, studioFilter, payRange, contract, openOnly, sort]);
+  }, [jobs, studios, savedJobs, query, roleFilter, studioFilter, payRange, contract, openOnly, savedOnly, sort]);
 
   const detail = jobs.find((j) => j.id === detailId) ?? null;
   const detailStudio = detail ? studios.find((s) => s.id === detail.studioId) : null;
@@ -157,7 +163,8 @@ export default function JobsClient() {
     studioFilter !== "All" ||
     payRange !== "All" ||
     contract !== "All" ||
-    !openOnly;
+    !openOnly ||
+    savedOnly;
 
   function clearFilters() {
     setQuery("");
@@ -166,6 +173,7 @@ export default function JobsClient() {
     setPayRange("All");
     setContract("All");
     setOpenOnly(true);
+    setSavedOnly(false);
   }
 
   const hasOpen = list.some((j) => j.status === "open");
@@ -286,22 +294,38 @@ export default function JobsClient() {
           </div>
         </div>
 
-        <div className="-mx-1 mt-3.5 flex items-center gap-2 overflow-x-auto border-t border-subtle px-1 pb-1 pt-3.5 lg:flex-wrap lg:overflow-visible lg:pb-0">
-          {(["All", ...DEV_ROLES] as RoleFilter[]).map((r) => (
-            <button
-              key={r}
-              onClick={() => setRoleFilter(r)}
-              aria-pressed={roleFilter === r}
-              className={cn(
-                "shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
-                roleFilter === r
-                  ? "border-ink bg-ink text-inverse"
-                  : "border-strong bg-elevated text-ink-2 hover:border-ink hover:text-ink"
-              )}
-            >
-              {r}
-            </button>
-          ))}
+        <div className="mt-3.5 flex flex-col gap-3 border-t border-subtle pt-3.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:overflow-visible lg:pb-0">
+            {(["All", ...DEV_ROLES] as RoleFilter[]).map((r) => (
+              <button
+                key={r}
+                onClick={() => setRoleFilter(r)}
+                aria-pressed={roleFilter === r}
+                className={cn(
+                  "shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
+                  roleFilter === r
+                    ? "border-ink bg-ink text-inverse"
+                    : "border-strong bg-elevated text-ink-2 hover:border-ink hover:text-ink"
+                )}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setSavedOnly((v) => !v)}
+            aria-pressed={savedOnly}
+            className={cn(
+              "inline-flex w-fit shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
+              savedOnly
+                ? "border-ink bg-ink text-inverse"
+                : "border-strong bg-elevated text-ink-2 hover:border-ink/40 hover:text-ink"
+            )}
+          >
+            <Bookmark size={14} aria-hidden="true" className={savedOnly ? "fill-current" : undefined} />
+            Saved{savedJobs.length > 0 ? ` (${savedJobs.length})` : ""}
+          </button>
         </div>
       </section>
 
@@ -336,8 +360,12 @@ export default function JobsClient() {
         <div className="mt-4">
           <EmptyState
             icon={<Briefcase size={18} />}
-            title="No jobs match those filters"
-            description="Try a different role, contract type, or reset the filters."
+            title={savedOnly && savedJobs.length === 0 ? "No saved jobs yet" : "No jobs match those filters"}
+            description={
+              savedOnly && savedJobs.length === 0
+                ? "Bookmark a job card to keep track of roles you want to come back to."
+                : "Try a different role, contract type, or reset the filters."
+            }
             action={
               <Button variant="secondary" onClick={clearFilters}>
                 Reset filters
@@ -350,6 +378,7 @@ export default function JobsClient() {
           {list.map((job) => {
             const studio = studios.find((s) => s.id === job.studioId);
             const applied = applications.some((a) => a.jobId === job.id && a.devId === "dev-riley");
+            const isSaved = savedJobs.includes(job.id);
             return (
               <article
                 key={job.id}
@@ -405,14 +434,32 @@ export default function JobsClient() {
                     <p className="mt-1.5 text-xs text-ink-3">{payUnitLabel(job)}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-stretch">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setDetailId(job.id)}
-                      aria-label={`View details for ${job.title}`}
-                    >
-                      View details
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => setDetailId(job.id)}
+                        aria-label={`View details for ${job.title}`}
+                      >
+                        View details
+                      </Button>
+                      <button
+                        type="button"
+                        onClick={() => toggleSavedJob(job.id)}
+                        aria-pressed={isSaved}
+                        aria-label={isSaved ? `Remove ${job.title} from saved` : `Save ${job.title}`}
+                        title={isSaved ? "Remove from saved" : "Save job"}
+                        className={cn(
+                          "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors",
+                          isSaved
+                            ? "border-ink bg-ink text-inverse"
+                            : "border-strong bg-elevated text-ink-2 hover:border-ink/40 hover:text-ink"
+                        )}
+                      >
+                        <Bookmark size={14} aria-hidden="true" className={isSaved ? "fill-current" : undefined} />
+                      </button>
+                    </div>
                     {role === "developer" && job.status === "open" ? (
                       <Button
                         variant="primary"
