@@ -9,6 +9,8 @@ import {
   CornerDownLeft,
   CreditCard,
   FileText,
+  Handshake,
+  LayoutDashboard,
   ListChecks,
   MessageSquare,
   PlusCircle,
@@ -29,11 +31,13 @@ interface CommandItem {
 }
 
 const STATIC_PAGES: CommandItem[] = [
+  { id: "page-dashboard", group: "Pages", label: "Dashboard", subtitle: "Workspace overview & metrics", href: "/dashboard", icon: LayoutDashboard },
   { id: "page-jobs", group: "Pages", label: "Jobs board", subtitle: "Browse open studio briefs", href: "/jobs", icon: Briefcase },
   { id: "page-post-job", group: "Pages", label: "Post a job", subtitle: "Create a new brief", href: "/jobs/new", icon: PlusCircle },
   { id: "page-developers", group: "Pages", label: "Developer directory", subtitle: "Browse vetted Roblox creators", href: "/developers", icon: Users },
   { id: "page-shortlists", group: "Pages", label: "Shortlists", subtitle: "Ranked matches in 48 hours", href: "/shortlists", icon: ListChecks },
   { id: "page-applications", group: "Pages", label: "Applications", subtitle: "Track submitted & incoming applications", href: "/applications", icon: FileText },
+  { id: "page-offers", group: "Pages", label: "Offers & Roster", subtitle: "Track offers and hired developers", href: "/offers", icon: Handshake },
   { id: "page-saved", group: "Pages", label: "Saved", subtitle: "Bookmarked developers and jobs", href: "/saved", icon: Bookmark },
   { id: "page-messages", group: "Pages", label: "Messages", subtitle: "Rooms and direct messages", href: "/messages", icon: MessageSquare },
   { id: "page-pricing", group: "Pages", label: "Pricing & plans", subtitle: "Studio Pro & one-time shortlists", href: "/pricing", icon: CreditCard },

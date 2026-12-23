@@ -16,7 +16,9 @@ import {
   MessageSquare,
   PanelRight,
   Paperclip,
+  Pin,
   Plus,
+  Reply,
   Search,
   Send,
   Star,
@@ -79,6 +81,8 @@ export default function MessagesClient() {
   const activeId = useSpawn((s) => s.activeConversationId);
   const setActiveConversation = useSpawn((s) => s.setActiveConversation);
   const sendMessage = useSpawn((s) => s.sendMessage);
+  const toggleReaction = useSpawn((s) => s.toggleReaction);
+  const togglePinMessage = useSpawn((s) => s.togglePinMessage);
   const respondToOffer = useSpawn((s) => s.respondToOffer);
   const createOffer = useSpawn((s) => s.createOffer);
   const openDmWithDev = useSpawn((s) => s.openDmWithDev);
@@ -102,6 +106,10 @@ export default function MessagesClient() {
   const [draft, setDraft] = useState("");
   const [codeMode, setCodeMode] = useState(false);
   const [codeLang, setCodeLang] = useState("luau");
+  const [replyTo, setReplyTo] = useState<Message["replyTo"] | null>(null);
+  const [threadSearchOpen, setThreadSearchOpen] = useState(false);
+  const [threadQuery, setThreadQuery] = useState("");
+  const [pinsExpanded, setPinsExpanded] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -169,6 +177,10 @@ export default function MessagesClient() {
     setMobileView("chat");
     setDraft("");
     setCodeMode(false);
+    setReplyTo(null);
+    setThreadSearchOpen(false);
+    setThreadQuery("");
+    setPinsExpanded(false);
     const url = new URL(window.location.href);
     if (url.searchParams.get("c") !== id) {
       url.searchParams.set("c", id);
@@ -187,11 +199,18 @@ export default function MessagesClient() {
     const text = draft.trim();
     if (!text) return;
     if (codeMode) {
-      sendMessage(active.id, { body: "Shared a code snippet", kind: "code", code: draft.replace(/\s+$/, ""), codeLang });
+      sendMessage(active.id, {
+        body: "Shared a code snippet",
+        kind: "code",
+        code: draft.replace(/\s+$/, ""),
+        codeLang,
+        replyTo: replyTo ?? undefined,
+      });
     } else {
-      sendMessage(active.id, { body: text, kind: "text" });
+      sendMessage(active.id, { body: text, kind: "text", replyTo: replyTo ?? undefined });
     }
     setDraft("");
+    setReplyTo(null);
   }
 
   function onPickFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -358,6 +377,21 @@ export default function MessagesClient() {
                     </span>
                   )}
                   <button
+                    onClick={() => {
+                      setThreadSearchOpen((v) => !v);
+                      setThreadQuery("");
+                    }}
+                    className={cn(
+                      "inline-flex items-center justify-center rounded-full p-2 transition-colors",
+                      threadSearchOpen ? "border border-ink bg-ink text-inverse" : "text-ink-3 hover:bg-ink/[0.06] hover:text-ink"
+                    )}
+                    aria-label="Search messages in this thread"
+                    aria-pressed={threadSearchOpen}
+                    title="Search thread"
+                  >
+                    <Search size={16} aria-hidden="true" />
+                  </button>
+                  <button
                     onClick={() => setContextOpen((v) => !v)}
                     className={cn(
                       "inline-flex items-center justify-center rounded-full p-2 transition-colors",
@@ -371,6 +405,81 @@ export default function MessagesClient() {
                   </button>
                 </div>
               </header>
+
+              {/* In-thread search bar */}
+              {threadSearchOpen && (
+                <div className="flex items-center gap-2 border-b border-subtle bg-surface px-3 py-2 sm:px-6">
+                  <Search size={14} className="shrink-0 text-ink-3" aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={threadQuery}
+                    onChange={(e) => setThreadQuery(e.target.value)}
+                    placeholder={`Search messages in ${active.kind === "room" ? "#" + active.name : active.name}…`}
+                    aria-label="Search messages in thread"
+                    autoFocus
+                    className="w-full bg-transparent text-sm text-ink placeholder:text-ink-3 focus:outline-none"
+                  />
+                  {threadQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setThreadQuery("")}
+                      className="text-xs font-medium text-ink-3 hover:text-ink"
+                    >
+                      Clear
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setThreadSearchOpen(false);
+                      setThreadQuery("");
+                    }}
+                    aria-label="Close thread search"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-ink-3 hover:bg-ink/[0.06] hover:text-ink"
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+
+              {/* Pinned messages banner */}
+              {active.messages.some((m) => m.pinned) && (
+                <div className="border-b border-subtle bg-elevated px-3 py-2 sm:px-6">
+                  <button
+                    type="button"
+                    onClick={() => setPinsExpanded((v) => !v)}
+                    className="flex w-full items-center justify-between gap-2 text-xs font-medium text-ink-2 hover:text-ink"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <Pin size={13} className="text-cobalt" aria-hidden="true" />
+                      {active.messages.filter((m) => m.pinned).length} pinned{" "}
+                      {active.messages.filter((m) => m.pinned).length === 1 ? "message" : "messages"}
+                    </span>
+                    <span className="text-ink-3">{pinsExpanded ? "Hide" : "Show"}</span>
+                  </button>
+                  {pinsExpanded && (
+                    <ul className="mt-2 space-y-1.5 border-t border-subtle pt-2">
+                      {active.messages
+                        .filter((m) => m.pinned)
+                        .map((pm) => (
+                          <li key={pm.id} className="flex items-start justify-between gap-2 rounded-[10px] bg-surface px-3 py-2 text-xs">
+                            <span className="min-w-0 flex-1 text-ink-2">
+                              <strong className="font-semibold text-ink">{pm.authorName}:</strong>{" "}
+                              <span className="line-clamp-2">{pm.body || pm.offer?.title || "Attachment"}</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => togglePinMessage(active.id, pm.id)}
+                              className="shrink-0 text-[11px] font-medium text-ink-3 hover:text-ink"
+                            >
+                              Unpin
+                            </button>
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                </div>
+              )}
 
               {/* Messages */}
               <div
@@ -393,16 +502,31 @@ export default function MessagesClient() {
                   </div>
                 ) : (
                   <ul className="mx-auto flex max-w-3xl flex-col gap-0.5 2xl:max-w-4xl 3xl:max-w-5xl">
-                    {active.messages.map((m, i) => (
+                    {active.messages
+                      .filter((m) => {
+                        const q = threadQuery.trim().toLowerCase();
+                        if (!q) return true;
+                        return `${m.body} ${m.authorName} ${m.offer?.title ?? ""}`.toLowerCase().includes(q);
+                      })
+                      .map((m, i, arr) => (
                       <MessageRow
                         key={m.id}
                         msg={m}
-                        prev={i > 0 ? active.messages[i - 1]! : undefined}
+                        prev={i > 0 ? arr[i - 1]! : undefined}
                         convo={active}
                         developers={developers}
                         currentName={currentName}
                         now={now}
                         onOffer={(decision) => respondToOffer(active.id, m.id, decision)}
+                        onReact={(emoji) => toggleReaction(active.id, m.id, emoji)}
+                        onPin={() => togglePinMessage(active.id, m.id)}
+                        onReply={() =>
+                          setReplyTo({
+                            id: m.id,
+                            authorName: m.authorName === "You" ? currentName : m.authorName,
+                            body: (m.body || m.offer?.title || "Message").slice(0, 120),
+                          })
+                        }
                       />
                     ))}
                   </ul>
@@ -412,6 +536,22 @@ export default function MessagesClient() {
               {/* Composer */}
               <div className="shrink-0 border-t border-strong bg-surface px-3 py-3 sm:px-5">
                 <div className="mx-auto max-w-3xl 2xl:max-w-4xl 3xl:max-w-5xl">
+                  {replyTo && (
+                    <div className="mb-1.5 flex items-center justify-between gap-2 rounded-[10px] border border-subtle bg-elevated px-3 py-1.5 text-xs">
+                      <span className="min-w-0 truncate text-ink-2">
+                        <Reply size={12} className="mr-1.5 inline text-cobalt" aria-hidden="true" />
+                        Replying to <strong className="font-semibold text-ink">{replyTo.authorName}</strong>: {replyTo.body}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setReplyTo(null)}
+                        aria-label="Cancel reply"
+                        className="shrink-0 text-ink-3 hover:text-ink"
+                      >
+                        <X size={13} aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
                   {codeMode && (
                     <div className="mb-1.5 flex items-center justify-between gap-2">
                       <p className="flex items-center gap-1.5 text-xs font-medium text-ink-2">
@@ -682,6 +822,9 @@ function MessageRow({
   currentName,
   now,
   onOffer,
+  onReact,
+  onPin,
+  onReply,
 }: {
   msg: Message;
   prev?: Message;
@@ -690,6 +833,9 @@ function MessageRow({
   currentName: string;
   now: number;
   onOffer: (decision: "accepted" | "declined") => void;
+  onReact: (emoji: string) => void;
+  onPin: () => void;
+  onReply: () => void;
 }) {
   if (msg.kind === "system") {
     return (
@@ -723,7 +869,7 @@ function MessageRow({
   const canRespondOffer = msg.offer ? msg.offer.status === "pending" && senderName !== currentName : false;
 
   return (
-    <li className={cn("flex gap-2.5", mine ? "flex-row-reverse" : "flex-row", grouped ? "mt-0.5" : "mt-3")}>
+    <li className={cn("group/msg flex gap-2.5", mine ? "flex-row-reverse" : "flex-row", grouped ? "mt-0.5" : "mt-3")}>
       <div className="w-8 shrink-0">
         {!grouped && (
           <Avatar name={msg.authorName} accent={accent} size={32} shape={msg.authorKind === "studio" ? "square" : "circle"} />
@@ -738,6 +884,12 @@ function MessageRow({
             {authorDev && !mine && <span className="font-mono text-xs text-ink-3">{authorDev.role}</span>}
             {mine && <Badge>You</Badge>}
             <span className="font-mono text-xs text-ink-3" suppressHydrationWarning>{formatTime(msg.ts)}</span>
+          </div>
+        )}
+
+        {msg.replyTo && (
+          <div className={cn("mb-1 max-w-full truncate rounded-lg border-l-2 border-cobalt bg-surface px-2.5 py-1 text-[11px] text-ink-3", mine && "text-right")}>
+            <span className="font-semibold text-ink-2">{msg.replyTo.authorName}:</span> {msg.replyTo.body}
           </div>
         )}
 
@@ -776,6 +928,66 @@ function MessageRow({
             )}
           </>
         )}
+
+        {/* Reactions & quick actions */}
+        <div className={cn("mt-1 flex flex-wrap items-center gap-1", mine && "justify-end")}>
+          {msg.reactions &&
+            Object.entries(msg.reactions).map(([emoji, users]) => {
+              const reacted = users.includes(currentName);
+              return (
+                <button
+                  key={emoji}
+                  type="button"
+                  onClick={() => onReact(emoji)}
+                  aria-pressed={reacted}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors",
+                    reacted
+                      ? "border-cobalt bg-cobalt/10 text-ink"
+                      : "border-subtle bg-surface text-ink-2 hover:border-strong"
+                  )}
+                >
+                  <span>{emoji}</span>
+                  <span className="font-mono text-[10px]">{users.length}</span>
+                </button>
+              );
+            })}
+
+          <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100 focus-within:opacity-100">
+            {["👍", "🔥", "❤️", "✅"].map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => onReact(emoji)}
+                aria-label={`React with ${emoji}`}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] hover:bg-ink/[0.06]"
+              >
+                {emoji}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={onReply}
+              aria-label="Reply to message"
+              title="Reply"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-3 hover:bg-ink/[0.06] hover:text-ink"
+            >
+              <Reply size={12} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={onPin}
+              aria-label={msg.pinned ? "Unpin message" : "Pin message"}
+              title={msg.pinned ? "Unpin" : "Pin"}
+              className={cn(
+                "inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-ink/[0.06]",
+                msg.pinned ? "text-cobalt" : "text-ink-3 hover:text-ink"
+              )}
+            >
+              <Pin size={12} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
       </div>
     </li>
   );

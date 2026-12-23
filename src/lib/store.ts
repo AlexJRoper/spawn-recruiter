@@ -97,8 +97,11 @@ interface SpawnState {
       authorKind?: AuthorKind;
       authorId?: string;
       authorName?: string;
+      replyTo?: Message["replyTo"];
     }
   ) => void;
+  toggleReaction: (conversationId: string, messageId: string, emoji: string) => void;
+  togglePinMessage: (conversationId: string, messageId: string) => void;
   createOffer: (
     conversationId: string,
     input: { title: string; amount: string; contractType: ContractType; timeline: string; note: string; jobId?: string }
@@ -489,11 +492,54 @@ export const useSpawn = create<SpawnState>()(
           code: input.code,
           codeLang: input.codeLang,
           attachment: input.attachment,
+          replyTo: input.replyTo,
         };
         set((s) => ({
           conversations: s.conversations.map((c) => (c.id === conversationId ? { ...c, messages: [...c.messages, msg] } : c)),
         }));
         get().toast("Message sent", input.kind === "code" ? "Code snippet shared." : undefined, "success");
+      },
+
+      toggleReaction: (conversationId, messageId, emoji) => {
+        const who = myName(get().role);
+        set((s) => ({
+          conversations: s.conversations.map((c) =>
+            c.id !== conversationId
+              ? c
+              : {
+                  ...c,
+                  messages: c.messages.map((m) => {
+                    if (m.id !== messageId) return m;
+                    const current = m.reactions?.[emoji] ?? [];
+                    const exists = current.includes(who);
+                    const nextList = exists ? current.filter((n) => n !== who) : [...current, who];
+                    const nextReactions = { ...(m.reactions ?? {}) };
+                    if (nextList.length === 0) delete nextReactions[emoji];
+                    else nextReactions[emoji] = nextList;
+                    return { ...m, reactions: nextReactions };
+                  }),
+                }
+          ),
+        }));
+      },
+
+      togglePinMessage: (conversationId, messageId) => {
+        let nowPinned = false;
+        set((s) => ({
+          conversations: s.conversations.map((c) =>
+            c.id !== conversationId
+              ? c
+              : {
+                  ...c,
+                  messages: c.messages.map((m) => {
+                    if (m.id !== messageId) return m;
+                    nowPinned = !m.pinned;
+                    return { ...m, pinned: nowPinned };
+                  }),
+                }
+          ),
+        }));
+        get().toast(nowPinned ? "Message pinned" : "Message unpinned", undefined, "info");
       },
 
       createOffer: (conversationId, input) => {

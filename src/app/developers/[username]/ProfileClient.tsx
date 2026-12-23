@@ -10,16 +10,19 @@ import {
   BookmarkCheck,
   Check,
   Copy,
+  FileText,
   Globe2,
   MapPin,
+  Maximize2,
   MessageSquare,
   Play,
   Star,
 } from "lucide-react";
 import { BASE_PATH } from "@/lib/base";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
-import { Avatar, Badge, Button, Chip, EmptyState, LinkButton, VerifiedCheck } from "@/components/ui";
+import { Avatar, Badge, Button, Chip, EmptyState, LinkButton, Modal, VerifiedCheck } from "@/components/ui";
 import { useSpawn } from "@/lib/store";
+import type { PortfolioItem } from "@/lib/types";
 import { cn, formatCompact, formatDate, formatJoined, formatMoney } from "@/lib/utils";
 
 type Tab = "overview" | "stats" | "reviews";
@@ -38,6 +41,7 @@ export default function ProfileClient() {
 
   const dev = developers.find((d) => d.username.toLowerCase() === username.toLowerCase());
   const [tab, setTab] = useState<Tab>("overview");
+  const [selectedProject, setSelectedProject] = useState<PortfolioItem | null>(null);
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ overview: null, stats: null, reviews: null });
 
   const ratingBreakdown = useMemo(() => {
@@ -88,6 +92,25 @@ export default function ProfileClient() {
       toast("Link copied.", url, "success");
     } catch {
       toast("Could not copy", `Copy this link manually: ${url}`, "danger");
+    }
+  }
+
+  async function copyHiringSummary() {
+    if (!dev) return;
+    const url = `${window.location.origin}${BASE_PATH}/developers/${dev.username}`;
+    const summary = [
+      `${dev.name} (@${dev.username}) — ${dev.role}`,
+      `Status: ${dev.available ? "Available" : "Booked"} | Rate: ${formatMoney(dev.hourlyRate)}/hr (Projects from ${formatMoney(dev.projectRate)})`,
+      `Stats: ${formatCompact(dev.stats.visitsContributed)}+ visits | ${dev.completedProjects} projects | ~${dev.stats.responseHours}h response`,
+      `Skills: ${dev.skills.join(", ")}`,
+      `Profile: ${url}`,
+    ].join("\n");
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(summary);
+      toast("Hiring summary copied.", "Ready to paste in Discord or team chat.", "success");
+    } catch {
+      toast("Could not copy", "Clipboard access was blocked by the browser.", "danger");
     }
   }
 
@@ -166,14 +189,24 @@ export default function ProfileClient() {
                 <ArrowLeft size={14} aria-hidden="true" />
                 Directory
               </Link>
-              <button
-                type="button"
-                onClick={copyProfileLink}
-                className="-mx-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-ink-2 transition-colors hover:bg-ink/[0.05] hover:text-ink"
-              >
-                <Copy size={14} aria-hidden="true" />
-                Copy link
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={copyHiringSummary}
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-ink-2 transition-colors hover:bg-ink/[0.05] hover:text-ink"
+                >
+                  <FileText size={14} aria-hidden="true" />
+                  Copy summary
+                </button>
+                <button
+                  type="button"
+                  onClick={copyProfileLink}
+                  className="-mx-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-ink-2 transition-colors hover:bg-ink/[0.05] hover:text-ink"
+                >
+                  <Copy size={14} aria-hidden="true" />
+                  Copy link
+                </button>
+              </div>
             </div>
 
             <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12 2xl:mt-8 2xl:grid-cols-[minmax(0,1fr)_400px] 2xl:gap-16">
@@ -360,6 +393,15 @@ export default function ProfileClient() {
                               <Chip key={s}>{s}</Chip>
                             ))}
                           </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedProject(p)}
+                            className="inline-flex items-center gap-1 rounded-full text-xs font-semibold text-ink-2 transition-colors hover:text-ink"
+                          >
+                            <Maximize2 size={12} aria-hidden="true" />
+                            Inspect
+                          </button>
                           {p.gameUrl && (
                             <a
                               href={p.gameUrl}
@@ -376,6 +418,7 @@ export default function ProfileClient() {
                               />
                             </a>
                           )}
+                        </div>
                         </div>
                       </div>
                     </article>
@@ -642,6 +685,57 @@ export default function ProfileClient() {
           )}
         </div>
       </main>
+
+      <Modal
+        open={selectedProject !== null}
+        onClose={() => setSelectedProject(null)}
+        title={selectedProject?.title ?? "Project details"}
+        size="lg"
+      >
+        {selectedProject && (
+          <div className="space-y-5">
+            <div
+              className="relative aspect-[16/9] w-full overflow-hidden rounded-[16px] bg-canvas-deep bg-cover bg-center"
+              style={{ backgroundImage: selectedProject.cover }}
+            >
+              <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/80 to-transparent" />
+              <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-end justify-between gap-2 text-white">
+                <div>
+                  <p className="text-xs font-medium text-white/80">{selectedProject.game}</p>
+                  <p className="font-mono text-sm font-semibold">{formatCompact(selectedProject.visits)} visits</p>
+                </div>
+                <span className="rounded-full bg-black/60 px-3 py-1 text-xs font-medium backdrop-blur-sm">
+                  {selectedProject.role}
+                </span>
+              </div>
+            </div>
+
+            <p className="text-sm leading-relaxed text-ink-2 sm:text-[15px]">{selectedProject.description}</p>
+
+            <div>
+              <p className="label mb-2.5">Tech & tools used</p>
+              <div className="flex flex-wrap gap-1.5">
+                {selectedProject.stack.map((s) => (
+                  <Chip key={s}>{s}</Chip>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-subtle pt-4">
+              <Button variant="secondary" size="sm" onClick={() => setSelectedProject(null)}>
+                Close
+              </Button>
+              {selectedProject.gameUrl && (
+                <LinkButton href={selectedProject.gameUrl} variant="primary" size="sm" external>
+                  <Play size={14} aria-hidden="true" />
+                  Play on Roblox
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </LinkButton>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <SiteFooter />
     </div>
