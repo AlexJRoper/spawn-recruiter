@@ -1,0 +1,6 @@
+BETTER_AUTH_URL=http://localhost:8787
+BETTER_AUTH_SECRET=dev-only-secret-change-me-0123456789abcdef
+APP_ORIGINS=http://localhost:3000
+# RESEND_API_KEY=
+# EMAIL_FROM=Spawn <noreply@example.com>
+# TURNSTILE_SECRET_KEY=
