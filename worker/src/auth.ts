@@ -12,6 +12,8 @@ type AuthEnv = Pick<
   | "RESEND_API_KEY"
   | "EMAIL_FROM"
   | "TURNSTILE_SECRET_KEY"
+  | "DISCORD_CLIENT_ID"
+  | "DISCORD_CLIENT_SECRET"
 >;
 
 export function trustedOrigins(env: AuthEnv): string[] {
@@ -85,6 +87,17 @@ export function createAuth(e: AuthEnv) {
         waitUntil(sendEmail(e, user.email, "Verify your Spawn email", url));
       },
     },
+    ...(e.DISCORD_CLIENT_ID && e.DISCORD_CLIENT_SECRET
+      ? {
+          socialProviders: {
+            discord: {
+              clientId: e.DISCORD_CLIENT_ID,
+              clientSecret: e.DISCORD_CLIENT_SECRET,
+              prompt: "consent",
+            },
+          },
+        }
+      : {}),
     user: {
       additionalFields: {
         accountType: {

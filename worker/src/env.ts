@@ -11,6 +11,9 @@ export interface Env {
   EMAIL_FROM?: string;
   /** Optional: Turnstile secret. When set, sign-up and sign-in require a captcha token. */
   TURNSTILE_SECRET_KEY?: string;
+  /** Optional: Discord OAuth2 credentials (set via Worker secrets / .dev.vars, never in git). */
+  DISCORD_CLIENT_ID?: string;
+  DISCORD_CLIENT_SECRET?: string;
 }
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
