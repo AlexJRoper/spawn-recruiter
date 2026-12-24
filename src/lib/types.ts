@@ -175,6 +175,20 @@ export interface Application {
   status?: ApplicationStatus;
 }
 
+export type ReportStatus = "open" | "reviewed" | "resolved";
+
+export interface SafetyReport {
+  id: string;
+  targetType: "developer" | "job";
+  targetId: string;
+  targetName: string;
+  reason: string;
+  details: string;
+  reporter: string;
+  ts: number;
+  status: ReportStatus;
+}
+
 export interface PricingOrder {
   id: string;
   plan: "studio-pro" | "shortlist";

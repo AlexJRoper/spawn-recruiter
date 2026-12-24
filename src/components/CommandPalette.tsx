@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   Bookmark,
   Briefcase,
+  Calculator,
   CornerDownLeft,
   CreditCard,
   FileText,
@@ -16,6 +17,7 @@ import {
   Palette,
   PlusCircle,
   Search,
+  ShieldCheck,
   Users,
   X,
 } from "lucide-react";
@@ -40,6 +42,8 @@ const STATIC_PAGES: CommandItem[] = [
   { id: "page-applications", group: "Pages", label: "Applications", subtitle: "Track submitted & incoming applications", href: "/applications", icon: FileText },
   { id: "page-offers", group: "Pages", label: "Offers & Roster", subtitle: "Track offers and hired developers", href: "/offers", icon: Handshake },
   { id: "page-saved", group: "Pages", label: "Saved", subtitle: "Bookmarked developers and jobs", href: "/saved", icon: Bookmark },
+  { id: "page-calculator", group: "Pages", label: "DevEx & Quote Calculator", subtitle: "2026 Robux ↔ USD converter & quotes", href: "/calculator", icon: Calculator },
+  { id: "page-safety", group: "Pages", label: "Trust & Safety", subtitle: "Scam scanner, risk scores & user reports", href: "/safety", icon: ShieldCheck },
   { id: "page-messages", group: "Pages", label: "Messages", subtitle: "Rooms and direct messages", href: "/messages", icon: MessageSquare },
   { id: "page-pricing", group: "Pages", label: "Pricing & plans", subtitle: "Studio Pro & one-time shortlists", href: "/pricing", icon: CreditCard },
   { id: "page-customise", group: "Pages", label: "Customisation menu", subtitle: "Dev picker: palettes & font pairings", href: "/customise", icon: Palette },
