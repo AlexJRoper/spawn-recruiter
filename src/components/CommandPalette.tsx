@@ -16,6 +16,7 @@ import {
   MessageSquare,
   PlusCircle,
   Search,
+  ShieldCheck,
   Users,
   X,
 } from "lucide-react";
@@ -41,6 +42,7 @@ const STATIC_PAGES: CommandItem[] = [
   { id: "page-offers", group: "Pages", label: "Offers & Roster", subtitle: "Track offers and hired developers", href: "/offers", icon: Handshake },
   { id: "page-saved", group: "Pages", label: "Saved", subtitle: "Bookmarked developers and jobs", href: "/saved", icon: Bookmark },
   { id: "page-calculator", group: "Pages", label: "DevEx & Quote Calculator", subtitle: "2026 Robux ↔ USD converter & quotes", href: "/calculator", icon: Calculator },
+  { id: "page-safety", group: "Pages", label: "Trust & Safety", subtitle: "Scam scanner, risk scores & user reports", href: "/safety", icon: ShieldCheck },
   { id: "page-messages", group: "Pages", label: "Messages", subtitle: "Rooms and direct messages", href: "/messages", icon: MessageSquare },
   { id: "page-pricing", group: "Pages", label: "Pricing & plans", subtitle: "Studio Pro & one-time shortlists", href: "/pricing", icon: CreditCard },
 ];

@@ -13,7 +13,9 @@ import type {
   Message,
   Offer,
   PricingOrder,
+  ReportStatus,
   Role,
+  SafetyReport,
   Shortlist,
   ShortlistEntry,
   Studio,
@@ -60,6 +62,7 @@ interface SpawnState {
   savedJobs: string[];
   applications: Application[];
   orders: PricingOrder[];
+  reports: SafetyReport[];
   hired: string[];
   activeConversationId: string;
   toasts: Toast[];
@@ -110,6 +113,8 @@ interface SpawnState {
   markHired: (devId: string) => void;
 
   addOrder: (input: Omit<PricingOrder, "id" | "ts">) => PricingOrder;
+  submitReport: (input: Omit<SafetyReport, "id" | "ts" | "status" | "reporter">) => SafetyReport;
+  setReportStatus: (reportId: string, status: ReportStatus) => void;
   resetDemo: () => void;
 }
 
@@ -125,6 +130,7 @@ function initialCore() {
     savedJobs: [] as string[],
     applications: seedApplications(),
     orders: [] as PricingOrder[],
+    reports: [] as SafetyReport[],
     hired: [] as string[],
     activeConversationId: "room-general",
   };
@@ -610,6 +616,26 @@ export const useSpawn = create<SpawnState>()(
         return order;
       },
 
+      submitReport: (input) => {
+        const report: SafetyReport = {
+          id: makeId("rep"),
+          ts: Date.now(),
+          status: "open",
+          reporter: myName(get().role),
+          ...input,
+        };
+        set((s) => ({ reports: [report, ...s.reports] }));
+        get().toast("Report submitted", "Our Trust & Safety queue has logged this report.", "info");
+        return report;
+      },
+
+      setReportStatus: (reportId, status) => {
+        set((s) => ({
+          reports: s.reports.map((r) => (r.id === reportId ? { ...r, status } : r)),
+        }));
+        get().toast("Report updated", `Marked as ${status}.`, status === "resolved" ? "success" : "info");
+      },
+
       resetDemo: () => {
         const core = initialCore();
         set({ ...core });
@@ -630,6 +656,7 @@ export const useSpawn = create<SpawnState>()(
         return {
           ...merged,
           savedJobs: Array.isArray(merged.savedJobs) ? merged.savedJobs : [],
+          reports: Array.isArray(merged.reports) ? merged.reports : [],
           conversations: stripTransientCovers(merged.conversations ?? currentState.conversations),
         };
       },
@@ -644,6 +671,7 @@ export const useSpawn = create<SpawnState>()(
         savedJobs: s.savedJobs,
         applications: s.applications,
         orders: s.orders,
+        reports: s.reports,
         hired: s.hired,
         activeConversationId: s.activeConversationId,
       }),

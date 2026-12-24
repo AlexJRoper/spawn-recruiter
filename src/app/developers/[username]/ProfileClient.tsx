@@ -11,13 +11,17 @@ import {
   Check,
   Copy,
   FileText,
+  Flag,
   Globe2,
   MapPin,
   Maximize2,
   MessageSquare,
   Play,
+  ShieldCheck,
   Star,
 } from "lucide-react";
+import { ReportModal } from "@/components/ReportModal";
+import { developerTrustScore } from "@/lib/trust";
 import { BASE_PATH } from "@/lib/base";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { Avatar, Badge, Button, Chip, EmptyState, LinkButton, Modal, VerifiedCheck } from "@/components/ui";
@@ -42,6 +46,7 @@ export default function ProfileClient() {
   const dev = developers.find((d) => d.username.toLowerCase() === username.toLowerCase());
   const [tab, setTab] = useState<Tab>("overview");
   const [selectedProject, setSelectedProject] = useState<PortfolioItem | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ overview: null, stats: null, reviews: null });
 
   const ratingBreakdown = useMemo(() => {
@@ -206,6 +211,14 @@ export default function ProfileClient() {
                   <Copy size={14} aria-hidden="true" />
                   Copy link
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setReportOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-ink-3 transition-colors hover:bg-ink/[0.05] hover:text-danger"
+                >
+                  <Flag size={14} aria-hidden="true" />
+                  Report
+                </button>
               </div>
             </div>
 
@@ -223,6 +236,18 @@ export default function ProfileClient() {
                         {dev.available ? "Available now" : "Booked"}
                       </Badge>
                       <Badge>{dev.role}</Badge>
+                      <Badge
+                        tone={
+                          developerTrustScore(dev).tier === "Trusted"
+                            ? "emerald"
+                            : developerTrustScore(dev).tier === "Verified"
+                              ? "neutral"
+                              : "amber"
+                        }
+                      >
+                        <ShieldCheck size={12} aria-hidden="true" />
+                        Trust {developerTrustScore(dev).score}/100
+                      </Badge>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-3">
                       <h1 className="font-display text-[44px] leading-[0.95] text-ink sm:text-[54px] lg:text-[62px] 2xl:text-[72px]">
@@ -736,6 +761,14 @@ export default function ProfileClient() {
           </div>
         )}
       </Modal>
+
+      <ReportModal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        targetType="developer"
+        targetId={dev.id}
+        targetName={dev.name}
+      />
 
       <SiteFooter />
     </div>

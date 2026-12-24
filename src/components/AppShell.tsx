@@ -18,6 +18,7 @@ import {
   PlusCircle,
   RotateCcw,
   Search,
+  ShieldCheck,
   Users,
   X,
 } from "lucide-react";
@@ -40,6 +41,7 @@ const WORKSPACE_NAV = [
   { href: "/offers", label: "Offers", icon: Handshake },
   { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/calculator", label: "DevEx Calc", icon: Calculator },
+  { href: "/safety", label: "Trust & Safety", icon: ShieldCheck },
   { href: "/messages", label: "Messages", icon: MessageSquare },
   { href: "/developers", label: "Developers", icon: Users },
 ];

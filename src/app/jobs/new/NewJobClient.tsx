@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, ListChecks, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ListChecks, ShieldAlert, X } from "lucide-react";
+import { analyzeTextRisk } from "@/lib/trust";
 import { AppShell, PageHeader } from "@/components/AppShell";
 import { Button, ConfirmDialog, Field, inputClass, selectClass, textareaClass } from "@/components/ui";
 import { CONTRACTS } from "@/lib/constants";
@@ -341,6 +342,25 @@ export default function NewJobClient() {
                       onChange={(e) => set("description", e.target.value)}
                     />
                   </Field>
+                  {(() => {
+                    const risk = analyzeTextRisk(`${form.title}\n${form.description}`);
+                    if (risk.flags.length === 0) return null;
+                    return (
+                      <div className="rounded-[12px] border border-amber/30 bg-amber/[0.08] p-3.5 text-xs">
+                        <p className="flex items-center gap-1.5 font-semibold text-amber">
+                          <ShieldAlert size={14} aria-hidden="true" />
+                          Safety check: {risk.flags.length} {risk.flags.length === 1 ? "warning" : "warnings"} found (Risk {risk.score}/100)
+                        </p>
+                        <ul className="mt-1.5 list-disc space-y-1 pl-5 text-ink-2">
+                          {risk.flags.map((f) => (
+                            <li key={f.id}>
+                              <strong className="font-semibold text-ink">{f.label}:</strong> {f.reason}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 

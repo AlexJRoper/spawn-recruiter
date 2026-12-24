@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bookmark, Briefcase, Building2, Search, Send, X } from "lucide-react";
+import { Bookmark, Briefcase, Building2, Flag, Search, Send, ShieldAlert, X } from "lucide-react";
+import { ReportModal } from "@/components/ReportModal";
+import { analyzeJobRisk } from "@/lib/trust";
 import { AppShell, PageHeader } from "@/components/AppShell";
 import {
   Avatar,
@@ -71,6 +73,7 @@ export default function JobsClient() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [applyJob, setApplyJob] = useState<Job | null>(null);
   const [confirmCloseOpen, setConfirmCloseOpen] = useState(false);
+  const [reportJob, setReportJob] = useState<Job | null>(null);
   const [restored, setRestored] = useState(false);
 
   // Deep link from Messages: /jobs?job=<id> opens that job's drawer. Wait for
@@ -515,6 +518,10 @@ export default function JobsClient() {
                   View shortlist
                 </LinkButton>
               )}
+              <Button variant="ghost" onClick={() => setReportJob(detail)}>
+                <Flag size={14} aria-hidden="true" />
+                Report
+              </Button>
               {role === "studio" && detail.status === "open" && (
                 <Button variant="ghost" onClick={() => setConfirmCloseOpen(true)}>
                   Close job
@@ -548,6 +555,12 @@ export default function JobsClient() {
                 <Badge>{detail.role}</Badge>
                 <Badge>{detail.contractType}</Badge>
                 {detail.status === "open" ? <Badge tone="emerald">Open</Badge> : <Badge>Closed</Badge>}
+                {analyzeJobRisk(detail).level !== "low" && (
+                  <Badge tone={analyzeJobRisk(detail).level === "high" ? "danger" : "amber"}>
+                    <ShieldAlert size={12} aria-hidden="true" />
+                    Risk {analyzeJobRisk(detail).score}/100
+                  </Badge>
+                )}
               </div>
               <p className="mt-3 font-display text-[36px] leading-none text-cobalt">
                 {formatJobPayHeadline(detail)}
@@ -682,6 +695,16 @@ export default function JobsClient() {
         }}
         alreadyApplied={applyJob ? applications.some((a) => a.jobId === applyJob.id && a.devId === "dev-riley") : false}
       />
+
+      {reportJob && (
+        <ReportModal
+          open={reportJob !== null}
+          onClose={() => setReportJob(null)}
+          targetType="job"
+          targetId={reportJob.id}
+          targetName={reportJob.title}
+        />
+      )}
     </AppShell>
   );
 }
