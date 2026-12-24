@@ -4,6 +4,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { DiscordButton } from "@/components/auth/DiscordButton";
+import { RobloxButton } from "@/components/auth/RobloxButton";
 import { ResendVerification } from "@/components/auth/ResendVerification";
 import { Turnstile } from "@/components/auth/Turnstile";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -278,6 +280,12 @@ export default function SignUpClient() {
         <Button type="submit" variant="primary" className="w-full" loading={loading}>
           Create account
         </Button>
+
+        <DiscordButton label="Sign up with Discord" disabled={loading} helperText="" onError={(msg) => setError(msg)} />
+        <RobloxButton label="Sign up with Roblox" disabled={loading} onError={(msg) => setError(msg)} />
+        <p className="text-center text-xs leading-relaxed text-ink-3">
+          Create your account with Discord or Roblox — no password needed.
+        </p>
       </form>
     </AuthShell>
   );
