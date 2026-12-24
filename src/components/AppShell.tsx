@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import {
   Bookmark,
   Briefcase,
+  Calculator,
   CreditCard,
   FileText,
   Handshake,
@@ -38,6 +39,7 @@ const WORKSPACE_NAV = [
   { href: "/shortlists", label: "Shortlists", icon: ListChecks },
   { href: "/offers", label: "Offers", icon: Handshake },
   { href: "/saved", label: "Saved", icon: Bookmark },
+  { href: "/calculator", label: "DevEx Calc", icon: Calculator },
   { href: "/messages", label: "Messages", icon: MessageSquare },
   { href: "/developers", label: "Developers", icon: Users },
 ];
