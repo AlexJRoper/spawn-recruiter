@@ -280,7 +280,7 @@ export default function SignUpClient() {
           Create account
         </Button>
 
-        <DiscordButton label="Sign up with Discord" onError={(msg) => setError(msg)} />
+        <DiscordButton label="Sign up with Discord" disabled={loading} onError={(msg) => setError(msg)} />
       </form>
     </AuthShell>
   );

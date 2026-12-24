@@ -93,6 +93,7 @@ export function createAuth(e: AuthEnv) {
             discord: {
               clientId: e.DISCORD_CLIENT_ID,
               clientSecret: e.DISCORD_CLIENT_SECRET,
+              prompt: "consent",
             },
           },
         }
