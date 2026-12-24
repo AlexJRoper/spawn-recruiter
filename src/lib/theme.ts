@@ -2,6 +2,8 @@ export type Theme = "dark" | "light";
 
 export const THEME_KEY = "spawn-theme";
 export const THEME_EVENT = "spawn:theme-change";
+const CUSTOMISE_KEY = "spawn-customise";
+const CUSTOMISE_TOKENS_KEY = "spawn-customise-tokens";
 
 const THEME_COLORS: Record<Theme, string> = {
   dark: "#0c0e0d",
@@ -32,6 +34,17 @@ function updateThemeColor(theme: Theme) {
 
 /** Apply a theme chosen by the visitor and remember it for later visits. */
 export function applyTheme(next: Theme) {
+  // Toggling the base theme clears any dev customisation so the default look
+  // is honest and predictable.
+  try {
+    window.localStorage.removeItem(CUSTOMISE_KEY);
+    window.localStorage.removeItem(CUSTOMISE_TOKENS_KEY);
+  } catch {
+    // Storage can be blocked.
+  }
+  document.documentElement.removeAttribute("style");
+  document.documentElement.removeAttribute("data-skin");
+  document.querySelectorAll('link[data-spawn-custom-font="true"]').forEach((el) => el.remove());
   document.documentElement.dataset.theme = next;
   updateThemeColor(next);
   try {
@@ -42,16 +55,39 @@ export function applyTheme(next: Theme) {
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 
+function readStoredCustomisation(): { mode: Theme; themeColor?: string } | null {
+  try {
+    const raw = window.localStorage.getItem(CUSTOMISE_TOKENS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { mode?: unknown; themeColor?: unknown };
+    if (parsed && (parsed.mode === "dark" || parsed.mode === "light")) {
+      return {
+        mode: parsed.mode,
+        themeColor: typeof parsed.themeColor === "string" ? parsed.themeColor : undefined,
+      };
+    }
+  } catch {
+    // Ignore malformed or blocked storage.
+  }
+  return null;
+}
+
 /**
  * Bring the document in line with the saved choice. Runs on mount and when
  * another tab changes the theme, so every tab and route shows the same mode.
  */
 export function syncThemeFromStorage(): Theme {
-  const next = readStoredTheme() ?? "dark";
+  const custom = readStoredCustomisation();
+  const next = custom?.mode ?? readStoredTheme() ?? "dark";
   if (readDomTheme() !== next) {
     document.documentElement.dataset.theme = next;
     window.dispatchEvent(new Event(THEME_EVENT));
   }
-  updateThemeColor(next);
+  if (custom?.themeColor) {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", custom.themeColor);
+  } else {
+    updateThemeColor(next);
+  }
   return next;
 }

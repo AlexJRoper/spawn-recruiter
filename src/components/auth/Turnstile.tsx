@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { TURNSTILE_SITE_KEY } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 declare global {
@@ -8,11 +9,10 @@ declare global {
     turnstile?: {
       render: (container: HTMLElement, options: Record<string, unknown>) => string;
       remove: (widgetId?: string) => void;
+      reset: (widgetId?: string) => void;
     };
   }
 }
-
-const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
 let scriptPromise: Promise<void> | null = null;
 
@@ -44,8 +44,9 @@ function loadTurnstile(): Promise<void> {
 }
 
 /**
- * Cloudflare Turnstile widget. Supabase needs a fresh token on sign-up,
- * sign-in and resend. Bump `resetKey` after each attempt to get a new one.
+ * Cloudflare Turnstile widget. The Worker checks the token on sign-up,
+ * sign-in, password reset and resend emails. Bump `resetKey` after each
+ * attempt to get a new token.
  */
 export function Turnstile({
   onToken,
@@ -62,7 +63,7 @@ export function Turnstile({
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (!SITE_KEY) return;
+    if (!TURNSTILE_SITE_KEY) return;
     let cancelled = false;
     let widgetId: string | undefined;
     setFailed(false);
@@ -70,7 +71,7 @@ export function Turnstile({
       .then(() => {
         if (cancelled || !containerRef.current || !window.turnstile) return;
         widgetId = window.turnstile.render(containerRef.current, {
-          sitekey: SITE_KEY,
+          sitekey: TURNSTILE_SITE_KEY,
           theme: "auto",
           language: "en",
           callback: (token: string) => onTokenRef.current(token),
@@ -90,10 +91,10 @@ export function Turnstile({
     };
   }, [resetKey]);
 
-  if (!SITE_KEY) {
+  if (!TURNSTILE_SITE_KEY) {
     return (
       <p role="alert" className="rounded-[12px] border border-danger/25 bg-danger/[0.08] px-3.5 py-2.5 text-xs leading-relaxed text-danger">
-        CAPTCHA is not set up. Add NEXT_PUBLIC_TURNSTILE_SITE_KEY to the project secrets.
+        The security check is not set up. Try again later or contact the owner.
       </p>
     );
   }

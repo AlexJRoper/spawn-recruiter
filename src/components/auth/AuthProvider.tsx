@@ -1,60 +1,42 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import type { Session, User } from "@supabase/supabase-js";
-import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import { createContext, useCallback, useContext, useMemo } from "react";
+import { authClient, type AuthSession, type AuthUser } from "@/lib/auth-client";
 
 interface AuthContextValue {
-  session: Session | null;
-  user: User | null;
+  session: AuthSession | null;
+  user: AuthUser | null;
   loading: boolean;
   configured: boolean;
   signOut: () => Promise<void>;
+  refetch: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!isSupabaseConfigured) {
-      setLoading(false);
-      return;
-    }
-    const sb = getSupabase();
-    let active = true;
-    void sb.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      setLoading(false);
-    });
-    const { data: sub } = sb.auth.onAuthStateChange((_event, next) => {
-      if (!active) return;
-      setSession(next);
-      setLoading(false);
-    });
-    return () => {
-      active = false;
-      sub.subscription.unsubscribe();
-    };
-  }, []);
+  const { data, isPending, refetch } = authClient.useSession();
+  const session = data?.session ?? null;
+  const user = data?.user ?? null;
 
   const signOut = useCallback(async () => {
-    if (!isSupabaseConfigured) return;
-    await getSupabase().auth.signOut();
+    await authClient.signOut();
   }, []);
+
+  const refresh = useCallback(async () => {
+    await refetch();
+  }, [refetch]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
-      user: session?.user ?? null,
-      loading,
-      configured: isSupabaseConfigured,
+      user,
+      loading: isPending,
+      configured: true,
       signOut,
+      refetch: refresh,
     }),
-    [session, loading, signOut]
+    [session, user, isPending, signOut, refresh]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

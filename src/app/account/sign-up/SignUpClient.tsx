@@ -9,8 +9,8 @@ import { Turnstile } from "@/components/auth/Turnstile";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button, Field, LinkButton, inputClass } from "@/components/ui";
 import { EMAIL_RE, friendlyAuthError, type AccountType } from "@/lib/auth";
+import { authClient, captchaHeaders } from "@/lib/auth-client";
 import { asset } from "@/lib/base";
-import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 const ACCOUNT_TYPES: { value: AccountType; label: string; hint: string }[] = [
@@ -56,8 +56,8 @@ export default function SignUpClient() {
     if (displayName.trim().length < 2) nextErrors.displayName = "Enter your name.";
     if (!accountType) nextErrors.accountType = "Choose developer or studio.";
     if (!EMAIL_RE.test(email.trim())) nextErrors.email = "Enter a valid email address.";
-    if (password.length < 8) nextErrors.password = "Use at least 8 characters.";
-    else if (password.length > 72) nextErrors.password = "Use 72 characters or fewer.";
+    if (password.length < 10) nextErrors.password = "Use at least 10 characters.";
+    else if (password.length > 128) nextErrors.password = "Use 128 characters or fewer.";
     if (confirmPassword !== password) nextErrors.confirmPassword = "Passwords do not match.";
     if (!ageConfirmed) nextErrors.ageConfirmed = "Confirm that you are 13 or older.";
     setFieldErrors(nextErrors);
@@ -66,35 +66,22 @@ export default function SignUpClient() {
       setError("Complete the security check first.");
       return;
     }
-    if (!isSupabaseConfigured) {
-      setError("Accounts are not set up yet.");
-      return;
-    }
 
     setLoading(true);
     try {
-      const redirectTo = `${window.location.origin}${asset("/account/verify")}`;
-      const { data, error: signUpError } = await getSupabase().auth.signUp({
+      const callbackURL = `${window.location.origin}${asset("/account/verify")}?verified=1`;
+      const { error: signUpError } = await authClient.signUp.email({
+        name: displayName.trim(),
         email: email.trim(),
         password,
-        options: {
-          emailRedirectTo: redirectTo,
-          captchaToken,
-          data: {
-            display_name: displayName.trim(),
-            account_type: accountType,
-            age_confirmed: ageConfirmed,
-          },
-        },
+        accountType: accountType as AccountType,
+        callbackURL,
+        fetchOptions: { headers: captchaHeaders(captchaToken) },
       });
       if (signUpError) {
         setError(friendlyAuthError(signUpError));
         setCaptchaToken("");
         setResetKey((k) => k + 1);
-        return;
-      }
-      if (data.session) {
-        router.replace("/account");
         return;
       }
       setPendingEmail(email.trim());
@@ -213,7 +200,7 @@ export default function SignUpClient() {
           />
         </Field>
 
-        <Field label="Password" htmlFor="signup-password" hint="At least 8 characters" error={fieldErrors.password} required>
+        <Field label="Password" htmlFor="signup-password" hint="At least 10 characters" error={fieldErrors.password} required>
           <input
             id="signup-password"
             type="password"
@@ -288,15 +275,9 @@ export default function SignUpClient() {
           </p>
         )}
 
-        <Button type="submit" variant="primary" className="w-full" loading={loading} disabled={!isSupabaseConfigured}>
+        <Button type="submit" variant="primary" className="w-full" loading={loading}>
           Create account
         </Button>
-
-        {!isSupabaseConfigured && (
-          <p role="alert" className="text-xs leading-relaxed text-danger">
-            Accounts are not set up in this build. Add the account service settings first.
-          </p>
-        )}
       </form>
     </AuthShell>
   );

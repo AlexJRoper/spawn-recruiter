@@ -52,7 +52,7 @@ The deploy uploads the static site from `out/`, so run `npm run build` at the re
 | `BETTER_AUTH_SECRET` | yes | Signs sessions and tokens. Already set. |
 | `RESEND_API_KEY` | no | Sends verification and reset emails through Resend. |
 | `EMAIL_FROM` | no | Sender address, e.g. `Spawn <noreply@yourdomain.com>`. |
-| `TURNSTILE_SECRET_KEY` | no | When set, sign-up and sign-in require a Turnstile token. |
+| `TURNSTILE_SECRET_KEY` | yes (set) | Checks Turnstile tokens on sign-up, sign-in, password reset and resend verification. The public site key is in `src/lib/constants.ts`. |
 
 ```bash
 npx wrangler secret put RESEND_API_KEY
@@ -79,7 +79,7 @@ In the Cloudflare dashboard: **Manage Account → Members → Invite members**. 
 
 ## What is not done yet
 
-- The Next.js site still uses Supabase auth and `localStorage` for workspace data. Moving it to this Worker is plan items 1-9 in `PLAN.md`.
-- No email sender key set.
+- The site uses Better Auth on this Worker for accounts (sign-up, sign-in, email check, password reset, 2FA and backup codes). Workspace data (jobs, shortlists, messages) still lives in `localStorage` (plan item 1).
+- No email sender key set. Verification and reset links go to the Worker log (`npx wrangler tail`) until `RESEND_API_KEY` and `EMAIL_FROM` are set.
 - No custom domain connected (by request).
 - The `test-room` Durable Object holds one test message from the setup check. It is harmless; use another room id or clear it later.

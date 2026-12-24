@@ -5,7 +5,7 @@ import { Button, Field, inputClass } from "@/components/ui";
 import { Turnstile } from "./Turnstile";
 import { asset } from "@/lib/base";
 import { EMAIL_RE, friendlyAuthError } from "@/lib/auth";
-import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import { authClient, captchaHeaders } from "@/lib/auth-client";
 
 export function ResendVerification({ initialEmail = "" }: { initialEmail?: string }) {
   const [email, setEmail] = useState(initialEmail);
@@ -28,17 +28,13 @@ export function ResendVerification({ initialEmail = "" }: { initialEmail?: strin
       setError("Complete the security check first.");
       return;
     }
-    if (!isSupabaseConfigured) {
-      setError("Accounts are not set up yet.");
-      return;
-    }
     setLoading(true);
     try {
-      const redirectTo = `${window.location.origin}${asset("/account/verify")}`;
-      const { error: resendError } = await getSupabase().auth.resend({
-        type: "signup",
+      const callbackURL = `${window.location.origin}${asset("/account/verify")}?verified=1`;
+      const { error: resendError } = await authClient.sendVerificationEmail({
         email: trimmed,
-        options: { emailRedirectTo: redirectTo, captchaToken },
+        callbackURL,
+        fetchOptions: { headers: captchaHeaders(captchaToken) },
       });
       if (resendError) {
         setError(friendlyAuthError(resendError));
@@ -87,7 +83,7 @@ export function ResendVerification({ initialEmail = "" }: { initialEmail?: strin
           {sent}
         </p>
       )}
-      <Button type="submit" variant="secondary" className="w-full" loading={loading} disabled={!isSupabaseConfigured}>
+      <Button type="submit" variant="secondary" className="w-full" loading={loading}>
         Send a new verification email
       </Button>
     </form>

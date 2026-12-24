@@ -51,7 +51,16 @@ export function createAuth(e: AuthEnv) {
   const plugins = [twoFactor()];
   if (e.TURNSTILE_SECRET_KEY) {
     plugins.push(
-      captcha({ provider: "cloudflare-turnstile", secretKey: e.TURNSTILE_SECRET_KEY }) as never
+      captcha({
+        provider: "cloudflare-turnstile",
+        secretKey: e.TURNSTILE_SECRET_KEY,
+        endpoints: [
+          "/sign-up/email",
+          "/sign-in/email",
+          "/request-password-reset",
+          "/send-verification-email",
+        ],
+      }) as never
     );
   }
 

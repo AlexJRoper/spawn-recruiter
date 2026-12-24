@@ -21,7 +21,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
     "bg-elevated text-ink border border-strong hover:border-ink/40 hover:bg-surface",
   ghost: "bg-transparent text-ink-2 hover:text-ink hover:bg-ink/[0.05] border border-transparent",
   accent:
-    "bg-cobalt text-inverse border border-cobalt hover:border-cobalt-deep hover:bg-cobalt-deep",
+    "bg-cobalt text-on-accent border border-cobalt hover:border-cobalt-deep hover:bg-cobalt-deep",
   danger:
     "bg-danger text-inverse border border-danger hover:border-danger-hover hover:bg-danger-hover",
 };
@@ -47,6 +47,7 @@ export function Button({ variant = "secondary", size = "md", className, type = "
     <button
       type={type}
       className={buttonClass(variant, size, className)}
+      data-button-variant={variant}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
@@ -71,9 +72,18 @@ export interface LinkButtonProps extends React.AnchorHTMLAttributes<HTMLAnchorEl
 
 export function LinkButton({ href, variant = "secondary", size = "md", className, external, ...props }: LinkButtonProps) {
   if (external) {
-    return <a href={href} target="_blank" rel="noreferrer" className={buttonClass(variant, size, className)} {...props} />;
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        className={buttonClass(variant, size, className)}
+        data-button-variant={variant}
+        {...props}
+      />
+    );
   }
-  return <Link href={href} className={buttonClass(variant, size, className)} {...props} />;
+  return <Link href={href} className={buttonClass(variant, size, className)} data-button-variant={variant} {...props} />;
 }
 
 /* ---------------------------------- Badge ---------------------------------- */

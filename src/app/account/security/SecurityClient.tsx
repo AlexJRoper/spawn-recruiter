@@ -3,34 +3,38 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import QRCode from "qrcode";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Badge, Button, Field, inputClass } from "@/components/ui";
 import { friendlyAuthError } from "@/lib/auth";
-import { generateRecoveryCodes, recoveryCodesRemaining } from "@/lib/recovery";
-import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import { authClient } from "@/lib/auth-client";
 
 interface Enrollment {
-  factorId: string;
-  qrCode: string;
+  totpURI: string;
   secret: string;
+  qrCode: string;
+  backupCodes: string[];
 }
 
-interface FactorInfo {
-  id: string;
-  friendlyName: string;
+function secretFromUri(uri: string): string {
+  try {
+    return new URL(uri).searchParams.get("secret") ?? "";
+  } catch {
+    const match = uri.match(/[?&]secret=([^&]+)/);
+    return match ? decodeURIComponent(match[1]!) : "";
+  }
 }
 
 export default function SecurityClient() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, refetch } = useAuth();
 
-  const [loading, setLoading] = useState(true);
-  const [factor, setFactor] = useState<FactorInfo | null>(null);
+  const [password, setPassword] = useState("");
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [enrollCode, setEnrollCode] = useState("");
   const [codes, setCodes] = useState<string[] | null>(null);
-  const [remaining, setRemaining] = useState<number | null>(null);
+  const [codesPassword, setCodesPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -39,120 +43,45 @@ export default function SecurityClient() {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user) {
-      router.replace("/account/sign-in");
-      return;
-    }
-    if (!isSupabaseConfigured) {
-      setLoading(false);
-      return;
-    }
-    let active = true;
-    void (async () => {
-      try {
-        const sb = getSupabase();
-        const { data: aal, error: aalError } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-        if (aalError) {
-          if (active) {
-            setError(friendlyAuthError(aalError));
-            setLoading(false);
-          }
-          return;
-        }
-        const { data: factors, error: factorsError } = await sb.auth.mfa.listFactors();
-        if (factorsError) {
-          if (active) {
-            setError(friendlyAuthError(factorsError));
-            setLoading(false);
-          }
-          return;
-        }
-        const list = factors?.totp ?? [];
-        const verified = list.find((f) => f.status === "verified") ?? null;
-
-        // Remove old unverified factors so a new setup starts clean.
-        for (const f of list) {
-          if (f.status !== "verified") {
-            try {
-              await sb.auth.mfa.unenroll({ factorId: f.id });
-            } catch {
-              // An unverified leftover does not block a new setup.
-            }
-          }
-        }
-
-        if (!active) return;
-        if (verified && aal && aal.currentLevel === "aal1" && aal.nextLevel === "aal2") {
-          router.replace("/account/sign-in");
-          return;
-        }
-        setFactor(verified ? { id: verified.id, friendlyName: verified.friendly_name ?? "Authenticator app" } : null);
-        if (verified) {
-          const count = await recoveryCodesRemaining();
-          if (active) setRemaining(count);
-        }
-        setLoading(false);
-      } catch (err) {
-        if (active) {
-          setError(friendlyAuthError(err));
-          setLoading(false);
-        }
-      }
-    })();
-    return () => {
-      active = false;
-    };
+    if (!user) router.replace("/account/sign-in");
   }, [authLoading, user, router]);
 
-  async function startEnroll() {
-    setBusy(true);
+  const factorOn = Boolean((user as { twoFactorEnabled?: boolean } | null)?.twoFactorEnabled);
+
+  async function startEnroll(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
     setError("");
     setNotice("");
     setCopiedSecret(false);
+    if (!password) {
+      setError("Enter your password to set up the authenticator app.");
+      return;
+    }
+    setBusy(true);
     try {
-      const sb = getSupabase();
-      const { data: factors } = await sb.auth.mfa.listFactors();
-      for (const f of factors?.totp ?? []) {
-        if (f.status !== "verified") {
-          try {
-            await sb.auth.mfa.unenroll({ factorId: f.id });
-          } catch {
-            // Ignore old unverified factors that cannot be removed.
-          }
-        }
-      }
-      const { data, error: enrollError } = await sb.auth.mfa.enroll({
-        factorType: "totp",
-        friendlyName: "Spawn authenticator",
-      });
+      const { data, error: enrollError } = await authClient.twoFactor.enable({ password });
       if (enrollError || !data) {
         setError(friendlyAuthError(enrollError));
         return;
       }
-      if (data.type !== "totp" || !data.totp) {
+      const result = data as { method?: string; totpURI?: string; backupCodes?: string[] };
+      if (result.method !== "totp" || !result.totpURI) {
         setError("The authenticator setup did not return a key. Try again.");
         return;
       }
-      setEnrollment({ factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret });
+      const qrCode = await QRCode.toDataURL(result.totpURI, { width: 220, margin: 2 });
+      setEnrollment({
+        totpURI: result.totpURI,
+        secret: secretFromUri(result.totpURI),
+        qrCode,
+        backupCodes: result.backupCodes ?? [],
+      });
+      setPassword("");
     } catch (err) {
       setError(friendlyAuthError(err));
     } finally {
       setBusy(false);
     }
-  }
-
-  async function cancelEnroll() {
-    if (!enrollment) return;
-    setBusy(true);
-    setError("");
-    try {
-      await getSupabase().auth.mfa.unenroll({ factorId: enrollment.factorId });
-    } catch {
-      // The unverified factor can stay; the next setup clears it.
-    }
-    setEnrollment(null);
-    setEnrollCode("");
-    setBusy(false);
   }
 
   async function verifyEnroll(e: FormEvent<HTMLFormElement>) {
@@ -166,30 +95,16 @@ export default function SecurityClient() {
     }
     setBusy(true);
     try {
-      const sb = getSupabase();
-      const { error: verifyError } = await sb.auth.mfa.challengeAndVerify({
-        factorId: enrollment.factorId,
-        code,
-      });
+      const { error: verifyError } = await authClient.twoFactor.verifyTotp({ code });
       if (verifyError) {
         setError(friendlyAuthError(verifyError));
         return;
       }
-      const { data: factors } = await sb.auth.mfa.listFactors();
-      const verified = factors?.totp?.find((f) => f.id === enrollment.factorId) ?? null;
-      setFactor(verified ? { id: verified.id, friendlyName: verified.friendly_name ?? "Authenticator app" } : { id: enrollment.factorId, friendlyName: "Authenticator app" });
+      setCodes(enrollment.backupCodes);
       setEnrollment(null);
       setEnrollCode("");
-      setNotice("Authenticator app is on. Save your recovery codes now.");
-
-      const result = await generateRecoveryCodes();
-      if (result.ok) {
-        setCodes(result.codes);
-        setRemaining(result.codes.length);
-      } else {
-        setRemaining(0);
-        setError(result.error);
-      }
+      setNotice("Authenticator app is on. Save your backup codes now.");
+      await refetch();
     } catch (err) {
       setError(friendlyAuthError(err));
     } finally {
@@ -197,20 +112,38 @@ export default function SecurityClient() {
     }
   }
 
-  async function createCodes() {
+  async function createCodes(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
     setBusy(true);
     setError("");
     setNotice("");
     setCopiedCodes(false);
-    const result = await generateRecoveryCodes();
-    if (result.ok) {
-      setCodes(result.codes);
-      setRemaining(result.codes.length);
-      setNotice("New recovery codes created. Save them now. They will not be shown again.");
-    } else {
-      setError(result.error);
+    if (!codesPassword) {
+      setError("Enter your password to generate new backup codes.");
+      setBusy(false);
+      return;
     }
-    setBusy(false);
+    try {
+      const { data, error: codesError } = await authClient.twoFactor.generateBackupCodes({
+        password: codesPassword,
+      });
+      if (codesError || !data) {
+        setError(friendlyAuthError(codesError));
+        return;
+      }
+      const result = data as { backupCodes?: string[] };
+      if (!result.backupCodes?.length) {
+        setError("Could not create backup codes. Try again.");
+        return;
+      }
+      setCodes(result.backupCodes);
+      setCodesPassword("");
+      setNotice("New backup codes created. Save them now. They will not be shown again.");
+    } catch (err) {
+      setError(friendlyAuthError(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function copySecret() {
@@ -233,7 +166,7 @@ export default function SecurityClient() {
     }
   }
 
-  if (authLoading || loading) {
+  if (authLoading) {
     return (
       <AuthShell title="Two-step verification." description="One moment while we check your security settings.">
         <p role="status" className="text-sm text-ink-2">
@@ -256,7 +189,7 @@ export default function SecurityClient() {
   return (
     <AuthShell
       title="Two-step verification."
-      description="Use an authenticator app for a second step at sign in. Keep your recovery codes somewhere safe."
+      description="Use an authenticator app for a second step at sign in. Keep your backup codes somewhere safe."
       footnote={
         <>
           <Link href="/account" className="rounded font-semibold text-cobalt underline decoration-cobalt/30 underline-offset-4 hover:text-cobalt-deep">
@@ -265,12 +198,6 @@ export default function SecurityClient() {
         </>
       }
     >
-      {!isSupabaseConfigured && (
-        <p role="alert" className="mb-5 rounded-[12px] border border-danger/25 bg-danger/[0.08] px-3.5 py-2.5 text-sm leading-relaxed text-danger">
-          The account service is not set up in this build.
-        </p>
-      )}
-
       <div className="space-y-6">
         {notice && (
           <p role="status" className="rounded-[12px] border border-emerald/25 bg-emerald/[0.08] px-3.5 py-2.5 text-sm leading-relaxed text-emerald">
@@ -283,7 +210,7 @@ export default function SecurityClient() {
           </p>
         )}
 
-        {!factor && !enrollment && (
+        {!factorOn && !enrollment && (
           <div className="space-y-4">
             <div>
               <p className="label">Authenticator app</p>
@@ -295,11 +222,27 @@ export default function SecurityClient() {
             <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ink-2">
               <li>Install an authenticator app on your phone, such as Google Authenticator, Authy or 1Password.</li>
               <li>Scan the QR code we show next, or type the key by hand.</li>
-              <li>Enter the 6-digit code to turn it on. You will get 10 recovery codes to save.</li>
+              <li>Enter the 6-digit code to turn it on. You will get 10 backup codes to save.</li>
             </ol>
-            <Button type="button" variant="primary" className="w-full" loading={busy} onClick={() => void startEnroll()}>
-              Set up authenticator app
-            </Button>
+            <form onSubmit={startEnroll} className="space-y-4" noValidate>
+              <Field label="Confirm your password" htmlFor="enroll-password" required>
+                <input
+                  id="enroll-password"
+                  type="password"
+                  autoComplete="current-password"
+                  className={inputClass}
+                  placeholder="Your password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError("");
+                  }}
+                />
+              </Field>
+              <Button type="submit" variant="primary" className="w-full" loading={busy}>
+                Set up authenticator app
+              </Button>
+            </form>
           </div>
         )}
 
@@ -355,7 +298,15 @@ export default function SecurityClient() {
                 <Button type="submit" variant="primary" className="flex-1" loading={busy}>
                   Verify and turn on
                 </Button>
-                <Button type="button" variant="ghost" onClick={() => void cancelEnroll()}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setEnrollment(null);
+                    setEnrollCode("");
+                    setError("");
+                  }}
+                >
                   Cancel
                 </Button>
               </div>
@@ -363,12 +314,12 @@ export default function SecurityClient() {
           </div>
         )}
 
-        {factor && (
+        {factorOn && (
           <>
             <div className="flex items-center justify-between gap-3 rounded-[14px] border border-subtle bg-surface px-4 py-3">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-ink">{factor.friendlyName}</p>
-                <p className="mt-0.5 text-xs text-ink-3">Authenticator app</p>
+                <p className="truncate text-sm font-semibold text-ink">Authenticator app</p>
+                <p className="mt-0.5 text-xs text-ink-3">Spawn authenticator</p>
               </div>
               <Badge tone="emerald">On</Badge>
             </div>
@@ -395,7 +346,7 @@ export default function SecurityClient() {
                     className="flex-1"
                     onClick={() => {
                       setCodes(null);
-                      setNotice("Recovery codes are saved. Keep them somewhere safe.");
+                      setNotice("Backup codes are saved. Keep them somewhere safe.");
                     }}
                   >
                     I have saved these codes
@@ -403,32 +354,35 @@ export default function SecurityClient() {
                 </div>
               </div>
             ) : (
-              <div className="space-y-4">
+              <form onSubmit={createCodes} className="space-y-4" noValidate>
                 <div>
-                  <p className="label">Recovery codes</p>
+                  <p className="label">Backup codes</p>
                   <h2 className="mt-1 font-display text-[26px] leading-tight text-ink">A way back in.</h2>
                   <p className="mt-2 text-sm leading-relaxed text-ink-2">
-                    {remaining === null
-                      ? "Check whether your recovery codes are set up."
-                      : remaining > 0
-                        ? `${remaining} recovery ${remaining === 1 ? "code" : "codes"} left.`
-                        : "No recovery codes left. Generate a new set now."}
+                    A backup code lets you sign in if you lose your authenticator app. Each code works once.
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-3">
-                    A recovery code lets you sign in if you lose your authenticator app. It turns the authenticator app off, so
-                    set it up again after you use one. A new set replaces all old codes.
+                    A new set replaces all old codes. Save them somewhere safe.
                   </p>
                 </div>
-                <Button
-                  type="button"
-                  variant={remaining && remaining > 0 ? "secondary" : "primary"}
-                  className="w-full"
-                  loading={busy}
-                  onClick={() => void createCodes()}
-                >
-                  {remaining && remaining > 0 ? "Replace recovery codes" : "Generate recovery codes"}
+                <Field label="Confirm your password" htmlFor="codes-password" required>
+                  <input
+                    id="codes-password"
+                    type="password"
+                    autoComplete="current-password"
+                    className={inputClass}
+                    placeholder="Your password"
+                    value={codesPassword}
+                    onChange={(e) => {
+                      setCodesPassword(e.target.value);
+                      if (error) setError("");
+                    }}
+                  />
+                </Field>
+                <Button type="submit" variant="secondary" className="w-full" loading={busy}>
+                  Generate new backup codes
                 </Button>
-              </div>
+              </form>
             )}
           </>
         )}

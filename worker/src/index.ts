@@ -31,7 +31,7 @@ function withCors(request: Request, env: Env, response: Response): Response {
 function preflight(request: Request, env: Env): Response {
   const h = corsHeaders(request, env);
   h.set("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
-  h.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  h.set("Access-Control-Allow-Headers", "Content-Type, Authorization, x-captcha-response");
   h.set("Access-Control-Max-Age", "86400");
   return new Response(null, { status: 204, headers: h });
 }
