@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { DiscordButton } from "@/components/auth/DiscordButton";
 import { Turnstile } from "@/components/auth/Turnstile";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button, Field, inputClass } from "@/components/ui";
@@ -324,6 +325,8 @@ export default function SignInClient() {
         <Button type="submit" variant="primary" className="w-full" loading={loading}>
           Sign in
         </Button>
+
+        <DiscordButton onError={(msg) => setError(msg)} />
       </form>
     </AuthShell>
   );
