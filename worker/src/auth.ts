@@ -1,6 +1,6 @@
 import { env, waitUntil } from "cloudflare:workers";
 import { betterAuth } from "better-auth";
-import { captcha, twoFactor } from "better-auth/plugins";
+import { captcha, genericOAuth, twoFactor } from "better-auth/plugins";
 import type { Env } from "./env";
 
 type AuthEnv = Pick<
@@ -14,6 +14,8 @@ type AuthEnv = Pick<
   | "TURNSTILE_SECRET_KEY"
   | "DISCORD_CLIENT_ID"
   | "DISCORD_CLIENT_SECRET"
+  | "ROBLOX_CLIENT_ID"
+  | "ROBLOX_CLIENT_SECRET"
 >;
 
 export function trustedOrigins(env: AuthEnv): string[] {
@@ -51,6 +53,38 @@ export async function sendEmail(
 export function createAuth(e: AuthEnv) {
   const secure = e.BETTER_AUTH_URL.startsWith("https://");
   const plugins = [twoFactor()];
+  if (e.ROBLOX_CLIENT_ID && e.ROBLOX_CLIENT_SECRET) {
+    plugins.push(
+      genericOAuth({
+        config: [
+          {
+            providerId: "roblox",
+            name: "Roblox",
+            discoveryUrl: "https://apis.roblox.com/oauth/.well-known/openid-configuration",
+            clientId: e.ROBLOX_CLIENT_ID,
+            clientSecret: e.ROBLOX_CLIENT_SECRET,
+            scopes: ["openid", "profile"],
+            pkce: true,
+            mapProfileToUser: (profile) => {
+              const sub = String(profile.sub ?? profile.id ?? "");
+              const username =
+                typeof profile.preferred_username === "string" && profile.preferred_username.trim()
+                  ? profile.preferred_username.trim()
+                  : typeof profile.name === "string" && profile.name.trim()
+                    ? profile.name.trim()
+                    : `Roblox User ${sub}`;
+              return {
+                name: username,
+                email: `roblox_${sub}@users.spawn.invalid`,
+                emailVerified: false,
+                image: typeof profile.picture === "string" ? profile.picture : undefined,
+              };
+            },
+          },
+        ],
+      }) as never
+    );
+  }
   if (e.TURNSTILE_SECRET_KEY) {
     plugins.push(
       captcha({

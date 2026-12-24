@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { DiscordButton } from "@/components/auth/DiscordButton";
+import { RobloxButton } from "@/components/auth/RobloxButton";
 import { Turnstile } from "@/components/auth/Turnstile";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button, Field, inputClass } from "@/components/ui";
@@ -345,7 +346,11 @@ export default function SignInClient() {
           Sign in
         </Button>
 
-        <DiscordButton disabled={loading} onError={(msg) => setError(msg)} />
+        <DiscordButton disabled={loading} helperText="" onError={(msg) => setError(msg)} />
+        <RobloxButton disabled={loading} onError={(msg) => setError(msg)} />
+        <p className="text-center text-xs leading-relaxed text-ink-3">
+          Sign in securely with Discord or Roblox — no password needed.
+        </p>
       </form>
     </AuthShell>
   );
