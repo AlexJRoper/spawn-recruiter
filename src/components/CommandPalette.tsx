@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   ListChecks,
   MessageSquare,
+  Palette,
   PlusCircle,
   Search,
   Users,
@@ -41,6 +42,7 @@ const STATIC_PAGES: CommandItem[] = [
   { id: "page-saved", group: "Pages", label: "Saved", subtitle: "Bookmarked developers and jobs", href: "/saved", icon: Bookmark },
   { id: "page-messages", group: "Pages", label: "Messages", subtitle: "Rooms and direct messages", href: "/messages", icon: MessageSquare },
   { id: "page-pricing", group: "Pages", label: "Pricing & plans", subtitle: "Studio Pro & one-time shortlists", href: "/pricing", icon: CreditCard },
+  { id: "page-customise", group: "Pages", label: "Customisation menu", subtitle: "Dev picker: palettes & font pairings", href: "/customise", icon: Palette },
 ];
 
 export const OPEN_COMMAND_PALETTE_EVENT = "spawn:open-command-palette";

@@ -9,27 +9,16 @@ import { LinkButton } from "@/components/ui";
 import { friendlyAuthErrorCode } from "@/lib/auth";
 
 export default function VerifyClient() {
-  const { user, loading } = useAuth();
-  const [hashError, setHashError] = useState("");
-  const [checked, setChecked] = useState(false);
+  const { user } = useAuth();
+  const [query, setQuery] = useState<{ verified: boolean; error: string } | null>(null);
 
   useEffect(() => {
-    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    const code = hash.get("error_code") ?? hash.get("error");
-    if (code) setHashError(friendlyAuthErrorCode(code, hash.get("error_description") ?? undefined));
-    setChecked(true);
+    const params = new URLSearchParams(window.location.search);
+    const verified = params.get("verified") === "1" || params.get("verified") === "true";
+    setQuery({ verified, error: params.get("error") ?? "" });
   }, []);
 
-  // Remove sign-in tokens and error details from the address bar and history
-  // after Supabase has read them.
-  useEffect(() => {
-    if (loading || !checked) return;
-    if (window.location.hash) {
-      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
-    }
-  }, [loading, checked]);
-
-  if (loading || !checked) {
+  if (!query) {
     return (
       <AuthShell title="Checking your link." description="One moment while we check your email verification.">
         <p role="status" className="text-sm text-ink-2">
@@ -39,11 +28,11 @@ export default function VerifyClient() {
     );
   }
 
-  if (hashError) {
+  if (query.error) {
     return (
       <AuthShell
         title="This link did not work."
-        description={hashError}
+        description={friendlyAuthErrorCode(query.error)}
         footnote={
           <>
             Already verified?{" "}
@@ -61,23 +50,26 @@ export default function VerifyClient() {
     );
   }
 
-  if (user) {
-    const verified = !!user.email_confirmed_at;
+  if (query.verified || user?.emailVerified) {
     return (
       <AuthShell
-        title={verified ? "Email verified." : "Email check complete."}
-        description={`You are signed in as ${user.email ?? "your account"}.`}
+        title="Email verified."
+        description={user ? `You are signed in as ${user.email}.` : "Your email address is verified. You can now sign in."}
         footnote="Your email is never shown to other users."
       >
         <div className="space-y-4">
           <p className="text-sm leading-relaxed text-ink-2">
-            {verified
-              ? "Your email address is verified. You can now use your account."
-              : "Your session is open. If your email is not verified yet, check your inbox for the link."}
+            Your email address is verified. You can now use your account.
           </p>
-          <LinkButton href="/account" variant="primary" className="w-full">
-            Open your account
-          </LinkButton>
+          {user ? (
+            <LinkButton href="/account" variant="primary" className="w-full">
+              Open your account
+            </LinkButton>
+          ) : (
+            <LinkButton href="/account/sign-in" variant="primary" className="w-full">
+              Go to sign in
+            </LinkButton>
+          )}
         </div>
       </AuthShell>
     );
@@ -100,7 +92,7 @@ export default function VerifyClient() {
         <p className="text-sm leading-relaxed text-ink-2">
           If the link expired or did not arrive, enter your email and we will send a new one.
         </p>
-        <ResendVerification />
+        <ResendVerification initialEmail={user?.email ?? ""} />
       </div>
     </AuthShell>
   );

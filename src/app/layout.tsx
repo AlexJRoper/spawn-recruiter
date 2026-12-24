@@ -3,6 +3,7 @@ import { JetBrains_Mono, Manrope } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { THEME_KEY } from "@/lib/theme";
+import { CUSTOMISE_TOKENS_KEY } from "@/lib/customise";
 
 const manrope = Manrope({
   variable: "--font-manrope",
@@ -20,8 +21,21 @@ export const viewport: Viewport = {
   themeColor: "#0c0e0d",
 };
 
-// Built from the shared key so the head script and ThemeToggle cannot drift.
-const THEME_INIT = `try{if(localStorage.getItem(${JSON.stringify(THEME_KEY)})==="light"){document.documentElement.dataset.theme="light"}}catch(e){}`;
+// Built from the shared keys so the head script and ThemeToggle cannot drift.
+// A saved dev customisation is painted before first paint to avoid a flash.
+const THEME_INIT = `try{
+  var custom=null;
+  try{var raw=localStorage.getItem(${JSON.stringify(CUSTOMISE_TOKENS_KEY)});if(raw)custom=JSON.parse(raw)}catch(e){}
+  if(custom&&(custom.mode==="dark"||custom.mode==="light")&&custom.cssVars){
+    document.documentElement.dataset.theme=custom.mode;
+    if(custom.skinId){document.documentElement.dataset.skin=custom.skinId}else{document.documentElement.removeAttribute("data-skin")}
+    for(var k in custom.cssVars){if(Object.prototype.hasOwnProperty.call(custom.cssVars,k))document.documentElement.style.setProperty(k,custom.cssVars[k])}
+    if(custom.fontUrl){var link=document.createElement("link");link.rel="stylesheet";link.href=custom.fontUrl;link.setAttribute("data-spawn-custom-font","true");document.head.appendChild(link)}
+    if(custom.themeColor){var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",custom.themeColor)}
+  }else if(localStorage.getItem(${JSON.stringify(THEME_KEY)})==="light"){
+    document.documentElement.dataset.theme="light";
+  }
+}catch(e){}`;
 
 export const metadata: Metadata = {
   title: {

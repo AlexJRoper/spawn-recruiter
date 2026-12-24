@@ -3,7 +3,7 @@ import SecurityClient from "./SecurityClient";
 
 export const metadata: Metadata = {
   title: "Security and 2FA",
-  description: "Set up an authenticator app for your Spawn account and manage recovery codes.",
+  description: "Set up an authenticator app for your Spawn account and manage backup codes.",
 };
 
 export default function SecurityPage() {

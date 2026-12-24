@@ -51,6 +51,7 @@
   --color-ink-2: #414642;
   --color-ink-3: #5f655f;
   --color-inverse: #ffffff;
+  --color-on-accent: #ffffff;
   --color-ondark: #f6f5f0;
   --color-ondark-2: #c4c2b8;
   --color-ondark-3: #98968b;
@@ -157,6 +158,7 @@ html[data-theme="dark"] {
   --color-ink-2: #b9beb8;
   --color-ink-3: #949a93;
   --color-inverse: #0c0e0d;
+  --color-on-accent: #0c0e0d;
   --color-feature: #1d2320;
   --color-feature-border: rgba(244, 244, 238, 0.12);
   --color-scrim: rgba(0, 0, 0, 0.68);
@@ -233,7 +235,7 @@ dd {
 
 ::selection {
   background: var(--color-cobalt);
-  color: var(--color-inverse);
+  color: var(--color-on-accent);
 }
 
 *:focus-visible {
@@ -256,8 +258,8 @@ dd {
 
 .font-display {
   font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.045em;
+  font-weight: var(--font-display-weight, 800);
+  letter-spacing: var(--font-display-tracking, -0.045em);
 }
 
 .skip-link {
@@ -479,6 +481,113 @@ html[data-theme="dark"] select.input-base {
   animation: spawn-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) 220ms both;
 }
 
+/* ---- Dev skin: Apple Glass (opt-in from /customise only) ------------------
+ * Turns the whole site into an Apple-style light skin: SF-style system type,
+ * liquid-glass panels and header, pill controls, large display headings and
+ * soft colour glows. It uses no Apple logo, images, copy or fonts.
+ */
+html[data-skin="apple-glass"] {
+  color-scheme: light;
+  --font-mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, monospace;
+}
+
+html[data-skin="apple-glass"] body,
+html[data-skin="apple-glass"] .min-h-dvh.bg-canvas {
+  background-color: #f5f5f7;
+  background-image:
+    radial-gradient(900px 480px at 12% -10%, rgba(0, 113, 227, 0.12), transparent 65%),
+    radial-gradient(760px 420px at 92% 8%, rgba(175, 82, 222, 0.09), transparent 68%),
+    radial-gradient(700px 420px at 50% 110%, rgba(255, 149, 0, 0.07), transparent 70%);
+  background-attachment: fixed;
+}
+
+html[data-skin="apple-glass"] body {
+  letter-spacing: -0.011em;
+}
+
+/* Glass header: translucent, blurred and with a specular top edge. */
+html[data-skin="apple-glass"] #site-header,
+html[data-skin="apple-glass"] header.sticky {
+  background-color: rgba(251, 251, 253, 0.68);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(180%) blur(24px);
+  border-bottom-color: rgba(0, 0, 0, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 10px 30px -18px rgba(0, 0, 0, 0.18);
+}
+
+/* Liquid-glass cards and panels. */
+html[data-skin="apple-glass"] .bg-elevated {
+  background-color: rgba(255, 255, 255, 0.66);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border-color: rgba(255, 255, 255, 0.84);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 30px -14px rgba(0, 0, 0, 0.16);
+}
+
+html[data-skin="apple-glass"] .bg-surface {
+  background-color: rgba(255, 255, 255, 0.56);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+
+html[data-skin="apple-glass"] .rounded-\[18px\] {
+  border-radius: 22px;
+}
+html[data-skin="apple-glass"] .rounded-\[20px\] {
+  border-radius: 24px;
+}
+html[data-skin="apple-glass"] .rounded-\[24px\] {
+  border-radius: 28px;
+}
+
+/* Glossy pill buttons. */
+html[data-skin="apple-glass"] .bg-cobalt {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 55%);
+  box-shadow: 0 8px 20px -10px rgba(0, 113, 227, 0.75);
+}
+html[data-skin="apple-glass"] .bg-ink {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 55%);
+}
+
+html[data-skin="apple-glass"] .input-base {
+  border-radius: 999px;
+  border-color: rgba(29, 29, 31, 0.12);
+  background-color: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+html[data-skin="apple-glass"] select.input-base,
+html[data-skin="apple-glass"] textarea.input-base {
+  border-radius: 16px;
+}
+
+html[data-skin="apple-glass"] h1,
+html[data-skin="apple-glass"] h2,
+html[data-skin="apple-glass"] h3,
+html[data-skin="apple-glass"] h4 {
+  letter-spacing: -0.038em;
+}
+html[data-skin="apple-glass"] .font-display {
+  letter-spacing: -0.045em;
+}
+html[data-skin="apple-glass"] .label {
+  text-transform: none;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+html[data-skin="apple-glass"] .hero-glow {
+  background-image:
+    radial-gradient(760px 380px at 50% 0%, rgba(0, 113, 227, 0.16), transparent 70%),
+    radial-gradient(560px 300px at 14% 28%, rgba(175, 82, 222, 0.12), transparent 72%),
+    radial-gradient(560px 300px at 86% 28%, rgba(255, 45, 85, 0.08), transparent 72%);
+}
+
+html[data-skin="apple-glass"] .skip-link {
+  border-radius: 999px;
+}
+
 /* Animated role word on the landing headline: rises and clears from blur. */
 @keyframes spawn-role-in {
   from {
@@ -494,6 +603,287 @@ html[data-theme="dark"] select.input-base {
 }
 @utility role-in {
   animation: spawn-role-in 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ---- Apple Glass v2: closer to apple.com ---------------------------------
+ * Measured from apple.com on 2026-12-23: 44px frosted nav, 17px body,
+ * 56px/600 hero type, #0071e3 pill buttons, #f5f5f7 page, soft white cards.
+ * Controls get a visible liquid-glass treatment: specular top highlight,
+ * translucent gradient fill, blur + saturation and a thin rim.
+ */
+html[data-skin="apple-glass"] {
+  --color-ink: #1d1d1f !important;
+  --color-ink-2: #6e6e73 !important;
+  --color-ink-3: #86868b !important;
+  --color-cobalt: #0071e3 !important;
+  --color-cobalt-deep: #0077ed !important;
+  --color-link: #0066cc !important;
+  --color-on-accent: #ffffff !important;
+  --color-role-scripter: #1d1d1f !important;
+  --color-role-builder: #1d1d1f !important;
+  --color-role-modeler: #1d1d1f !important;
+  --color-role-ui: #1d1d1f !important;
+  --color-role-vfx: #1d1d1f !important;
+  --color-role-animator: #1d1d1f !important;
+}
+
+html[data-skin="apple-glass"] body,
+html[data-skin="apple-glass"] .min-h-dvh.bg-canvas {
+  background-color: #f5f5f7;
+  background-image: radial-gradient(1100px 520px at 50% -12%, rgba(0, 113, 227, 0.09), transparent 68%);
+  background-attachment: fixed;
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.022em;
+  color: #1d1d1f;
+}
+
+html[data-skin="apple-glass"] .shell {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+/* 44px Apple global nav with the exact frosted material and solid fallback. */
+html[data-skin="apple-glass"] #site-header {
+  background-color: rgba(250, 250, 252, 0.92);
+  border-bottom-color: rgba(0, 0, 0, 0.08);
+  box-shadow: none;
+}
+@supports (backdrop-filter: initial) {
+  html[data-skin="apple-glass"] #site-header {
+    background-color: rgba(250, 250, 252, 0.8);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+}
+html[data-skin="apple-glass"] #site-header > div {
+  height: 44px;
+  max-width: 1024px;
+  margin-inline: auto;
+}
+html[data-skin="apple-glass"] #site-header a[aria-label="Spawn home"] {
+  gap: 6px;
+}
+html[data-skin="apple-glass"] #site-header a[aria-label="Spawn home"] img {
+  height: 16px !important;
+}
+html[data-skin="apple-glass"] #site-header a[aria-label="Spawn home"] span {
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+}
+html[data-skin="apple-glass"] #site-header nav a {
+  border-radius: 0;
+  padding: 0 8px;
+  height: 44px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 44px;
+  letter-spacing: -0.01em;
+  color: rgba(0, 0, 0, 0.8);
+  background-color: transparent;
+}
+html[data-skin="apple-glass"] #site-header nav a:hover,
+html[data-skin="apple-glass"] #site-header nav a[aria-current="page"] {
+  color: #000000;
+  background-color: transparent;
+  font-weight: 500;
+}
+html[data-skin="apple-glass"] #site-header > div a:not([data-button-variant]),
+html[data-skin="apple-glass"] #site-header > div button:not([data-button-variant]):not([aria-label]) {
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.8);
+}
+html[data-skin="apple-glass"] #site-header > div a:not([data-button-variant]):hover,
+html[data-skin="apple-glass"] #site-header > div button:not([data-button-variant]):hover {
+  background-color: transparent;
+  color: #000000;
+}
+html[data-skin="apple-glass"] #site-header [data-button-variant] {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* White glass cards with a soft specular edge, lifted from the page. */
+html[data-skin="apple-glass"] .bg-elevated,
+html[data-skin="apple-glass"] .bg-surface {
+  background-color: rgba(255, 255, 255, 0.58);
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0.46) 48%,
+    rgba(255, 255, 255, 0.74) 100%
+  );
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04),
+    0 8px 30px -12px rgba(0, 0, 0, 0.12);
+}
+
+html[data-skin="apple-glass"] .rounded-\[18px\] {
+  border-radius: 24px;
+}
+html[data-skin="apple-glass"] .rounded-\[20px\] {
+  border-radius: 28px;
+}
+html[data-skin="apple-glass"] .rounded-\[24px\] {
+  border-radius: 32px;
+}
+
+/* Liquid-glass buttons. */
+html[data-skin="apple-glass"] [data-button-variant] {
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  transition:
+    transform 120ms cubic-bezier(0.4, 0, 0.6, 1),
+    background-color 250ms cubic-bezier(0.4, 0, 0.6, 1),
+    box-shadow 250ms cubic-bezier(0.4, 0, 0.6, 1),
+    border-color 250ms cubic-bezier(0.4, 0, 0.6, 1);
+}
+html[data-skin="apple-glass"] [data-button-variant]:active {
+  transform: scale(0.97);
+}
+html[data-skin="apple-glass"] [data-button-variant="primary"],
+html[data-skin="apple-glass"] [data-button-variant="accent"] {
+  color: #ffffff;
+  background-color: #0071e3;
+  background-image:
+    radial-gradient(120% 160% at 12% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 58%);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 2px 8px rgba(0, 113, 227, 0.22);
+}
+html[data-skin="apple-glass"] [data-button-variant="primary"]:hover,
+html[data-skin="apple-glass"] [data-button-variant="accent"]:hover {
+  background-color: #0077ed;
+  border-color: rgba(255, 255, 255, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 4px 14px rgba(0, 113, 227, 0.28);
+}
+html[data-skin="apple-glass"] [data-button-variant="secondary"] {
+  color: #0066cc;
+  background-color: rgba(255, 255, 255, 0.52);
+  background-image:
+    radial-gradient(120% 170% at 10% 0%, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0) 52%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.3) 55%, rgba(255, 255, 255, 0.62));
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  -webkit-backdrop-filter: blur(26px) saturate(200%);
+  backdrop-filter: blur(26px) saturate(200%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.06),
+    0 4px 16px rgba(0, 0, 0, 0.1);
+}
+html[data-skin="apple-glass"] [data-button-variant="secondary"]:hover {
+  color: #0066cc;
+  background-color: rgba(255, 255, 255, 0.72);
+  border-color: rgba(0, 102, 204, 0.35);
+}
+html[data-skin="apple-glass"] [data-button-variant="ghost"] {
+  color: #0066cc;
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+html[data-skin="apple-glass"] [data-button-variant="ghost"]:hover {
+  color: #0077ed;
+  background-color: rgba(0, 113, 227, 0.08);
+}
+html[data-skin="apple-glass"] [data-button-variant="danger"] {
+  color: #ffffff;
+  background-color: #d70015;
+  background-image:
+    radial-gradient(120% 160% at 12% 0%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 58%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 8px rgba(215, 0, 21, 0.22);
+}
+
+/* Glass fields. */
+html[data-skin="apple-glass"] .input-base {
+  border-radius: 980px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background-color: rgba(255, 255, 255, 0.62);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.45));
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 3px rgba(0, 0, 0, 0.06);
+  color: #1d1d1f;
+  font-size: 17px;
+}
+html[data-skin="apple-glass"] .input-base:focus-visible {
+  outline: 2px solid #0071e3;
+  outline-offset: 1px;
+  border-color: #0071e3;
+  box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.18), inset 0 1px 0 #ffffff;
+}
+
+/* Apple type scale: weight 600 headings, tight display tracking, quiet labels. */
+html[data-skin="apple-glass"] h1,
+html[data-skin="apple-glass"] h2,
+html[data-skin="apple-glass"] h3,
+html[data-skin="apple-glass"] h4 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+html[data-skin="apple-glass"] .font-display {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+html[data-skin="apple-glass"] main h1 {
+  font-size: clamp(2.5rem, 5vw, 3.5rem);
+  line-height: 1.07;
+  letter-spacing: -0.005em;
+}
+html[data-skin="apple-glass"] .label {
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  font-size: 12px;
+  color: #6e6e73;
+}
+html[data-skin="apple-glass"] *:focus-visible {
+  outline-color: #0071e3;
+}
+
+html[data-skin="apple-glass"] .hero-glow {
+  background-image: radial-gradient(900px 420px at 50% 0%, rgba(0, 113, 227, 0.1), transparent 70%);
+}
+html[data-skin="apple-glass"] .paper {
+  background-image: none;
+}
+
+/* apple.com-style quiet footer. */
+html[data-skin="apple-glass"] footer {
+  background-color: #f5f5f7;
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-top-color: rgba(0, 0, 0, 0.1);
+  box-shadow: none;
+  color: #6e6e73;
+}
+html[data-skin="apple-glass"] footer .text-sm {
+  font-size: 12px;
+  line-height: 1.45;
+}
+html[data-skin="apple-glass"] footer .text-ink {
+  color: #1d1d1f;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -8,31 +8,13 @@ import { Turnstile } from "@/components/auth/Turnstile";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button, Field, inputClass } from "@/components/ui";
 import { EMAIL_RE, friendlyAuthError } from "@/lib/auth";
-import { redeemRecoveryCode } from "@/lib/recovery";
-import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import { authClient, captchaHeaders } from "@/lib/auth-client";
 
-interface MfaChallenge {
-  factorId: string;
-  challengeId: string;
-}
-
-interface MfaStart {
-  challenge: MfaChallenge | null;
-  error?: string;
-}
-
-async function beginMfaChallenge(): Promise<MfaStart> {
-  const sb = getSupabase();
-  const { data: aal, error: aalError } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aalError) return { challenge: null, error: friendlyAuthError(aalError) };
-  if (!aal || aal.currentLevel === "aal2" || aal.nextLevel !== "aal2") return { challenge: null };
-  const { data: factors, error: factorsError } = await sb.auth.mfa.listFactors();
-  if (factorsError) return { challenge: null, error: friendlyAuthError(factorsError) };
-  const factor = factors?.totp?.find((f) => f.status === "verified");
-  if (!factor) return { challenge: null };
-  const { data: challenge, error: challengeError } = await sb.auth.mfa.challenge({ factorId: factor.id });
-  if (challengeError || !challenge) return { challenge: null, error: friendlyAuthError(challengeError) };
-  return { challenge: { factorId: factor.id, challengeId: challenge.id } };
+function codeOf(error: unknown): string {
+  if (!error || typeof error !== "object") return "";
+  const e = error as { code?: unknown; message?: unknown; error?: { code?: unknown } };
+  const raw = typeof e.code === "string" ? e.code : typeof e.error?.code === "string" ? e.error.code : "";
+  return raw.toLowerCase();
 }
 
 export default function SignInClient() {
@@ -48,32 +30,16 @@ export default function SignInClient() {
   const [notice, setNotice] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [needsVerification, setNeedsVerification] = useState(false);
-  const [mfa, setMfa] = useState<MfaChallenge | null>(null);
-  const [mfaMode, setMfaMode] = useState<"totp" | "recovery">("totp");
+  const [mfa, setMfa] = useState(false);
+  const [mfaMode, setMfaMode] = useState<"totp" | "backup">("totp");
   const [mfaCode, setMfaCode] = useState("");
-  const [recoveryCode, setRecoveryCode] = useState("");
+  const [backupCode, setBackupCode] = useState("");
   const [verifying, setVerifying] = useState(false);
 
-  // If a session already exists, finish the second step (if needed) or go to the account.
+  // If a session already exists, go to the account page.
   useEffect(() => {
     if (authLoading || !user || mfa) return;
-    let active = true;
-    void beginMfaChallenge().then((res) => {
-      if (!active) return;
-      if (res.challenge) {
-        setMfa(res.challenge);
-        setMfaMode("totp");
-        return;
-      }
-      if (res.error) {
-        setError(res.error);
-        return;
-      }
-      router.replace("/account");
-    });
-    return () => {
-      active = false;
-    };
+    router.replace("/account");
   }, [authLoading, user, mfa, router]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -90,35 +56,27 @@ export default function SignInClient() {
       setError("Complete the security check first.");
       return;
     }
-    if (!isSupabaseConfigured) {
-      setError("Accounts are not set up yet.");
-      return;
-    }
 
     setLoading(true);
     try {
-      const sb = getSupabase();
-      const { error: signInError } = await sb.auth.signInWithPassword({
+      const { data, error: signInError } = await authClient.signIn.email({
         email: email.trim(),
         password,
-        options: { captchaToken },
+        fetchOptions: { headers: captchaHeaders(captchaToken) },
       });
       if (signInError) {
-        const code = (signInError as { code?: string }).code ?? "";
-        if (code === "email_not_confirmed") setNeedsVerification(true);
+        const code = codeOf(signInError);
+        const message = typeof signInError.message === "string" ? signInError.message.toLowerCase() : "";
+        if (code === "email_not_verified" || message.includes("email not verified")) setNeedsVerification(true);
         setError(friendlyAuthError(signInError));
         setCaptchaToken("");
         setResetKey((k) => k + 1);
         return;
       }
 
-      const mfaResult = await beginMfaChallenge();
-      if (mfaResult.error) {
-        setError(mfaResult.error);
-        return;
-      }
-      if (mfaResult.challenge) {
-        setMfa(mfaResult.challenge);
+      const result = data as { twoFactorRedirect?: boolean } | null;
+      if (result?.twoFactorRedirect) {
+        setMfa(true);
         setMfaMode("totp");
         setCaptchaToken("");
         setPassword("");
@@ -146,10 +104,31 @@ export default function SignInClient() {
     }
     setVerifying(true);
     try {
-      const { error: verifyError } = await getSupabase().auth.mfa.verify({
-        factorId: mfa.factorId,
-        challengeId: mfa.challengeId,
-        code,
+      const { error: verifyError } = await authClient.twoFactor.verifyTotp({ code });
+      if (verifyError) {
+        setError(friendlyAuthError(verifyError));
+        return;
+      }
+      router.replace("/account");
+    } catch (err) {
+      setError(friendlyAuthError(err));
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  async function verifyBackup(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    const raw = backupCode.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (raw.length !== 10) {
+      setError("Enter a full backup code (10 letters and numbers).");
+      return;
+    }
+    setVerifying(true);
+    try {
+      const { error: verifyError } = await authClient.twoFactor.verifyBackupCode({
+        code: `${raw.slice(0, 5)}-${raw.slice(5)}`,
       });
       if (verifyError) {
         setError(friendlyAuthError(verifyError));
@@ -163,73 +142,40 @@ export default function SignInClient() {
     }
   }
 
-  async function verifyRecovery(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError("");
-    const normalized = recoveryCode.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (normalized.length !== 16) {
-      setError("Enter a full recovery code (16 letters and numbers).");
-      return;
-    }
-    setVerifying(true);
-    try {
-      const result = await redeemRecoveryCode(recoveryCode);
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      await signOut();
-      setMfa(null);
-      setMfaMode("totp");
-      setMfaCode("");
-      setRecoveryCode("");
-      setPassword("");
-      setCaptchaToken("");
-      setResetKey((k) => k + 1);
-      setError("");
-      setNotice(
-        "Recovery code accepted. Two-step verification is now off. Sign in with your password, then set it up again in Security."
-      );
-    } catch (err) {
-      setError(friendlyAuthError(err));
-    } finally {
-      setVerifying(false);
-    }
-  }
-
   async function cancelMfa() {
     await signOut();
-    setMfa(null);
+    setMfa(false);
     setMfaMode("totp");
     setMfaCode("");
-    setRecoveryCode("");
+    setBackupCode("");
     setError("");
   }
 
   if (mfa) {
-    const isRecovery = mfaMode === "recovery";
+    const isBackup = mfaMode === "backup";
     return (
       <AuthShell
         title="Two-step verification."
         description={
-          isRecovery
-            ? "Enter one of your recovery codes. This turns off the authenticator app so you can sign in and set it up again."
+          isBackup
+            ? "Enter one of your backup codes to finish signing in. Each backup code works once."
             : "Enter the 6-digit code from your authenticator app to finish signing in."
         }
-        footnote={isRecovery ? "Each recovery code works once." : "You are signed in only after this code is checked."}
+        footnote={isBackup ? "Each backup code works once." : "You are signed in only after this code is checked."}
       >
-        <form onSubmit={isRecovery ? verifyRecovery : verifyMfa} className="space-y-5" noValidate>
-          {isRecovery ? (
-            <Field label="Recovery code" htmlFor="recovery-code" hint="16 characters" required>
+        <form onSubmit={isBackup ? verifyBackup : verifyMfa} className="space-y-5" noValidate>
+          {isBackup ? (
+            <Field label="Backup code" htmlFor="backup-code" hint="10 characters" required>
               <input
-                id="recovery-code"
+                id="backup-code"
                 autoComplete="off"
                 spellCheck={false}
                 className={inputClass + " font-mono uppercase tracking-[0.12em]"}
-                placeholder="XXXX-XXXX-XXXX-XXXX"
-                value={recoveryCode}
+                placeholder="XXXXX-XXXXX"
+                maxLength={11}
+                value={backupCode}
                 onChange={(e) => {
-                  setRecoveryCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 19));
+                  setBackupCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 11));
                   if (error) setError("");
                 }}
               />
@@ -258,19 +204,19 @@ export default function SignInClient() {
           )}
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button type="submit" variant="primary" className="flex-1" loading={verifying}>
-              {isRecovery ? "Use recovery code" : "Verify and sign in"}
+              {isBackup ? "Use backup code" : "Verify and sign in"}
             </Button>
             <Button type="button" variant="ghost" onClick={() => void cancelMfa()}>
               Cancel
             </Button>
           </div>
           <div className="border-t border-subtle pt-4 text-center">
-            {isRecovery ? (
+            {isBackup ? (
               <button
                 type="button"
                 onClick={() => {
                   setMfaMode("totp");
-                  setRecoveryCode("");
+                  setBackupCode("");
                   setError("");
                 }}
                 className="rounded-full text-sm font-semibold text-cobalt underline decoration-cobalt/30 underline-offset-4 hover:text-cobalt-deep"
@@ -281,13 +227,13 @@ export default function SignInClient() {
               <button
                 type="button"
                 onClick={() => {
-                  setMfaMode("recovery");
+                  setMfaMode("backup");
                   setMfaCode("");
                   setError("");
                 }}
                 className="rounded-full text-sm font-semibold text-cobalt underline decoration-cobalt/30 underline-offset-4 hover:text-cobalt-deep"
               >
-                Use a recovery code instead
+                Use a backup code instead
               </button>
             )}
           </div>
@@ -340,6 +286,14 @@ export default function SignInClient() {
               if (error) setError("");
             }}
           />
+          <div className="flex justify-end">
+            <Link
+              href="/account/forgot-password"
+              className="rounded text-xs font-semibold text-cobalt underline decoration-cobalt/30 underline-offset-4 hover:text-cobalt-deep"
+            >
+              Forgot password?
+            </Link>
+          </div>
         </Field>
 
         <div className="space-y-2">
@@ -367,15 +321,9 @@ export default function SignInClient() {
           </div>
         )}
 
-        <Button type="submit" variant="primary" className="w-full" loading={loading} disabled={!isSupabaseConfigured}>
+        <Button type="submit" variant="primary" className="w-full" loading={loading}>
           Sign in
         </Button>
-
-        {!isSupabaseConfigured && (
-          <p role="alert" className="text-xs leading-relaxed text-danger">
-            Accounts are not set up in this build. Add the account service settings first.
-          </p>
-        )}
       </form>
     </AuthShell>
   );

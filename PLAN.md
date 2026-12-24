@@ -13,7 +13,8 @@ Decision: move the backend from Supabase to Cloudflare. The base is deployed and
 - R2 `spawn-files` for pictures and files (PNG, JPEG, WebP, GIF, PDF, 10 MB cap).
 - Durable Object `ChatRoom` for live chat rooms with saved history.
 - Team access through Cloudflare account members with roles and scoped access.
-- Still open: an email sender key (`RESEND_API_KEY`), and moving the Next.js site from Supabase and `localStorage` to this Worker.
+- Accounts now use Better Auth on the Worker (sign-up, email check, sign-in, password reset, 2FA and backup codes), and Turnstile is live on sign-up, sign-in, password reset and resend.
+- Still open: an email sender key (`RESEND_API_KEY`), and moving workspace data from `localStorage` to this Worker.
 
 The goal: make the hiring loop real, keep the workspace fast, and close the trust and accessibility gaps. Each item is a candidate pull request. Small PRs fit `CONTRIBUTING.md`.
 
