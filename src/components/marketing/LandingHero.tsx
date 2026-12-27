@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { LinkButton } from "@/components/ui";
+import { LogoParticles } from "@/components/marketing/LogoParticles";
 import { cn } from "@/lib/utils";
 
 const ROLES = [
@@ -24,6 +25,25 @@ const HOLD_MS = 2200;
  */
 export function LandingHero() {
   const [index, setIndex] = useState(0);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // Fill the first screen below the banner and header, so the bottom edge of
+  // the hero sits on the fold and nothing peeks below it.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const update = () => {
+      const header = document.querySelector("#site-header");
+      const banner = header?.previousElementSibling as HTMLElement | null;
+      const offset =
+        (header ? header.getBoundingClientRect().height : 0) +
+        (banner ? banner.getBoundingClientRect().height : 0);
+      section.style.minHeight = `calc(100dvh - ${Math.round(offset)}px)`;
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -46,9 +66,13 @@ export function LandingHero() {
   const role = ROLES[index];
 
   return (
-    <section className="relative overflow-hidden border-b border-strong">
+    <section
+      ref={sectionRef}
+      className="relative isolate flex min-h-[calc(100dvh-6.5rem)] items-center overflow-hidden border-b border-strong"
+    >
       <div className="hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
-      <div className="relative shell pb-16 pt-14 text-center sm:pb-20 sm:pt-20 lg:pb-28 lg:pt-28 2xl:pb-32 2xl:pt-32">
+      <LogoParticles />
+      <div className="relative shell w-full pb-16 pt-14 text-center sm:pb-20 sm:pt-20 lg:pb-28 lg:pt-28 2xl:pb-32 2xl:pt-32">
         <h1 className="font-display rise-in mx-auto mt-0 max-w-[15ch] text-[34px] leading-[1.02] text-ink sm:max-w-none sm:text-[58px] lg:text-[72px] xl:text-[84px] 2xl:text-[98px] 3xl:text-[116px]">
           <span className="sr-only">Find your next Roblox developer, builder, scripter or designer.</span>
           <span aria-hidden="true" className="block">
