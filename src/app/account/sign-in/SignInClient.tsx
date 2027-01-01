@@ -4,11 +4,20 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { DiscordButton } from "@/components/auth/DiscordButton";
+import { RobloxButton } from "@/components/auth/RobloxButton";
 import { Turnstile } from "@/components/auth/Turnstile";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button, Field, inputClass } from "@/components/ui";
 import { EMAIL_RE, friendlyAuthError } from "@/lib/auth";
 import { authClient, captchaHeaders } from "@/lib/auth-client";
+
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  access_denied: "Discord sign-in was cancelled. Try again whenever you're ready.",
+  state_mismatch: "Your sign-in session expired. Please click Continue with Discord again.",
+  unable_to_link_account: "That email is already linked to a different sign-in method. Sign in with your email and password instead.",
+  email_not_found: "Discord didn't share an email address for your account. Add a verified email on Discord and try again.",
+};
 
 function codeOf(error: unknown): string {
   if (!error || typeof error !== "object") return "";
@@ -41,6 +50,18 @@ export default function SignInClient() {
     if (authLoading || !user || mfa) return;
     router.replace("/account");
   }, [authLoading, user, mfa, router]);
+
+  // Surface OAuth errors (e.g. cancelled Discord login) cleanly instead of failing silently.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const oauthErr = params.get("error");
+    if (!oauthErr) return;
+    setError(OAUTH_ERROR_MESSAGES[oauthErr] ?? "Discord sign-in could not be completed. Please try again.");
+    params.delete("error");
+    params.delete("error_description");
+    const qs = params.toString();
+    window.history.replaceState(null, "", qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
+  }, []);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -324,6 +345,12 @@ export default function SignInClient() {
         <Button type="submit" variant="primary" className="w-full" loading={loading}>
           Sign in
         </Button>
+
+        <DiscordButton disabled={loading} helperText="" onError={(msg) => setError(msg)} />
+        <RobloxButton disabled={loading} onError={(msg) => setError(msg)} />
+        <p className="text-center text-xs leading-relaxed text-ink-3">
+          Sign in securely with Discord or Roblox — no password needed.
+        </p>
       </form>
     </AuthShell>
   );

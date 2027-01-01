@@ -19,6 +19,7 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "supabase/**",
+      "worker/.wrangler/**",
       "next-env.d.ts",
     ],
   },
